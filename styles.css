@@ -1332,6 +1332,8 @@ button {
   line-height: 1.4;
 }
 
+.timeline-note { margin: 0 0 12px; font-size: 0.82rem; color: var(--ink-muted); }
+
 /* Q1–Q4 Roadmap Board */
 .roadmap-grid {
   display: grid;

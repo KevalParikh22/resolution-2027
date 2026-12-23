@@ -229,6 +229,87 @@
     return counts;
   }
 
+  function balanceQuarters(items) {
+    if (!Array.isArray(items) || items.length === 0) return [];
+    var n = items.length;
+    var base = Math.floor(n / 4);
+    var extra = n % 4;
+    var caps = [0, 0, 0, 0];
+    var q;
+    for (q = 0; q < 4; q++) {
+      caps[q] = base + (q < extra ? 1 : 0);
+    }
+    var qRank = { Q1: 0, Q2: 1, Q3: 2, Q4: 3 };
+    function kindRank(kind) {
+      if (kind === 'guardrail' || kind === 'foundation') return 0;
+      if (kind === 'milestone') return 2;
+      return 1;
+    }
+    var indexes = [];
+    for (var i = 0; i < n; i++) {
+      indexes.push(i);
+    }
+    indexes.sort(function (a, b) {
+      var qa = qRank[items[a].quarter];
+      var qb = qRank[items[b].quarter];
+      if (qa === undefined) qa = 0;
+      if (qb === undefined) qb = 0;
+      if (qa !== qb) return qa - qb;
+      var ka = kindRank(items[a].kind);
+      var kb = kindRank(items[b].kind);
+      if (ka !== kb) return ka - kb;
+      return a - b;
+    });
+
+    var assigned = [];
+    for (var j = 0; j < n; j++) {
+      assigned[j] = 'Q1';
+    }
+    var remaining = caps.slice();
+    for (var p = 0; p < indexes.length; p++) {
+      var idx = indexes[p];
+      var nat = qRank[items[idx].quarter];
+      if (nat === undefined) nat = 0;
+      var placed = -1;
+      for (q = nat; q < 4; q++) {
+        if (remaining[q] > 0) {
+          placed = q;
+          break;
+        }
+      }
+      if (placed === -1) {
+        for (q = nat - 1; q >= 0; q--) {
+          if (remaining[q] > 0) {
+            placed = q;
+            break;
+          }
+        }
+      }
+      if (placed === -1) {
+        placed = 0;
+      }
+      remaining[placed]--;
+      assigned[idx] = 'Q' + (placed + 1);
+    }
+
+    var out = [];
+    for (var k = 0; k < n; k++) {
+      var copy = {};
+      var src = items[k];
+      for (var key in src) {
+        if (Object.prototype.hasOwnProperty.call(src, key)) {
+          copy[key] = src[key];
+        }
+      }
+      var natQ = src.quarter;
+      if (qRank[natQ] === undefined) natQ = 'Q1';
+      copy.naturalQuarter = natQ;
+      copy.quarter = assigned[k];
+      out.push(copy);
+    }
+    return out;
+  }
+
   function weaveTarget(headline, targetText, kind, domainLabel) {
     var cleanTarget = cleanText(targetText, 90);
     if (!cleanTarget) return headline;
@@ -511,7 +592,7 @@
       return (qRank[a.quarter] || 1) - (qRank[b.quarter] || 1);
     });
 
-    var finalItems = recomputeTiers(candidates.slice(0, targetCount));
+    var finalItems = recomputeTiers(balanceQuarters(candidates.slice(0, targetCount)));
     var tierCounts = computeTierCounts(finalItems);
     var roadmap = buildRoadmap(finalItems);
     var themeText = cleanText(answers.customTheme, 60) || themeLabels[answers.theme] || 'Build & Compound';
@@ -570,6 +651,7 @@
     recomputeTiers: recomputeTiers,
     computeTierCounts: computeTierCounts,
     buildRoadmap: buildRoadmap,
+    balanceQuarters: balanceQuarters,
     formatTrendLabel: formatTrendLabel,
     cleanText: cleanText
   };

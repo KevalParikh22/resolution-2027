@@ -238,3 +238,88 @@ test('prompts.buildPrompts creates 5 tailored prompts filled with real plan deta
   assert.ok(namedPrompts[0].text.includes("Keval's practical 2027 coach"));
   assert.ok(exportPlan.toMarkdown(namedPlan).startsWith("# Keval's 2027 Plan"));
 });
+
+
+test('balanceQuarters returns [] for empty input', () => {
+  assert.deepEqual(planner.balanceQuarters([]), []);
+});
+
+test('balanceQuarters spreads 12 Q1 foundation items evenly across quarters', () => {
+  const items = [];
+  for (let i = 0; i < 12; i++) {
+    items.push({ id: 'a' + i, quarter: 'Q1', kind: 'foundation' });
+  }
+  const out = planner.balanceQuarters(items);
+  const counts = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
+  for (const it of out) counts[it.quarter]++;
+  assert.deepEqual(counts, { Q1: 3, Q2: 3, Q3: 3, Q4: 3 });
+});
+
+test('balanceQuarters uses 3/3/2/2 for 10 items and 3/3/3/2 for 11 items', () => {
+  const make = (n) => {
+    const arr = [];
+    for (let i = 0; i < n; i++) arr.push({ id: 'x' + i, quarter: 'Q1', kind: 'foundation' });
+    return arr;
+  };
+  const count = (out) => {
+    const c = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
+    for (const it of out) c[it.quarter]++;
+    return c;
+  };
+  assert.deepEqual(count(planner.balanceQuarters(make(10))), { Q1: 3, Q2: 3, Q3: 2, Q4: 2 });
+  assert.deepEqual(count(planner.balanceQuarters(make(11))), { Q1: 3, Q2: 3, Q3: 3, Q4: 2 });
+});
+
+test('balanceQuarters never places a Q3 item in Q1 or Q2 when Q3 or Q4 has room', () => {
+  const items = [
+    { id: 'q1a', quarter: 'Q1', kind: 'foundation' },
+    { id: 'q1b', quarter: 'Q1', kind: 'foundation' },
+    { id: 'q3a', quarter: 'Q3', kind: 'milestone' },
+    { id: 'q3b', quarter: 'Q3', kind: 'milestone' }
+  ];
+  const out = planner.balanceQuarters(items);
+  const byId = {};
+  for (const it of out) byId[it.id] = it.quarter;
+  assert.notEqual(byId.q3a, 'Q1');
+  assert.notEqual(byId.q3a, 'Q2');
+  assert.notEqual(byId.q3b, 'Q1');
+  assert.notEqual(byId.q3b, 'Q2');
+  assert.ok(byId.q3a === 'Q3' || byId.q3a === 'Q4');
+  assert.ok(byId.q3b === 'Q3' || byId.q3b === 'Q4');
+});
+
+test('balanceQuarters preserves output order and does not mutate input', () => {
+  const items = [
+    { id: 'first', quarter: 'Q4', kind: 'milestone' },
+    { id: 'second', quarter: 'Q1', kind: 'foundation' },
+    { id: 'third', quarter: 'Q2', kind: 'execution' }
+  ];
+  const snapshot = JSON.parse(JSON.stringify(items));
+  const out = planner.balanceQuarters(items);
+  assert.deepEqual(out.map((it) => it.id), ['first', 'second', 'third']);
+  assert.deepEqual(items, snapshot);
+  assert.equal(out[0].naturalQuarter, 'Q4');
+  assert.equal(out[1].naturalQuarter, 'Q1');
+  // original objects not same references as output
+  assert.notEqual(out[0], items[0]);
+});
+
+test('generatePlan balances roadmap to 3/3/3/3 for targetCount 12 and 3/3/2/2 for 10', () => {
+  const plan12 = planner.generatePlan(baseAnswers({ targetCount: 12 }));
+  const counts12 = {
+    Q1: plan12.roadmap.Q1.length,
+    Q2: plan12.roadmap.Q2.length,
+    Q3: plan12.roadmap.Q3.length,
+    Q4: plan12.roadmap.Q4.length
+  };
+  assert.deepEqual(counts12, { Q1: 3, Q2: 3, Q3: 3, Q4: 3 });
+
+  const plan10 = planner.generatePlan(baseAnswers({ targetCount: 10 }));
+  const counts10 = {
+    Q1: plan10.roadmap.Q1.length,
+    Q2: plan10.roadmap.Q2.length,
+    Q3: plan10.roadmap.Q3.length,
+    Q4: plan10.roadmap.Q4.length
+  };
+  assert.deepEqual(counts10, { Q1: 3, Q2: 3, Q3: 2, Q4: 2 });
+});

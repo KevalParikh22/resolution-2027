@@ -1520,8 +1520,9 @@
       ]),
       el('section', { className: 'panel', style: 'margin-bottom:18px;' }, [
         el('div', { className: 'section-top' }, [
-          el('h2', {}, ['Year Timeline', infoTip('Your priorities are spread across four quarters so everything is not due on January 1.')])
+          el('h2', {}, ['Year Timeline', infoTip('Q1 starts your habits, Q2–Q3 build them, and Q4 is for milestones. Actions are spread evenly so no quarter is overloaded, and none starts before it makes sense.')])
         ]),
+        el('p', { className: 'timeline-note', text: 'Q1 · Start the habits → Q2 · Build → Q3 · Push → Q4 · Hit milestones' }),
         el('div', { className: 'roadmap-grid' }, roadmapCols)
       ]),
       el('section', { className: 'panel' }, [
