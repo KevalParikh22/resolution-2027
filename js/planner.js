@@ -5,6 +5,9 @@
     ? require('../data/presets.js')
     : (root.RP && root.RP.DATA);
 
+  var MAX_TOTAL_ACTIONS = 20;
+  var OWN_LIMIT_ERROR = 'You can have at most 20 actions in total. Remove some of your own actions or pick fewer suggested ones.';
+
   function clamp(num, min, max) {
     return Math.max(min, Math.min(max, num));
   }
@@ -193,6 +196,15 @@
     var target = Number(answers && answers.targetCount);
     if (isNaN(target) || target < 10 || target > 12) {
       byStep[4].push('Choose between 10 and 12 total priority points.');
+    } else {
+      var ownActions = Array.isArray(answers && answers.ownActions) ? answers.ownActions : [];
+      var ownCount = 0;
+      for (var j = 0; j < ownActions.length; j++) {
+        if (ownActions[j] && cleanText(ownActions[j].headline, 160)) ownCount++;
+      }
+      if (ownCount > MAX_TOTAL_ACTIONS - target) {
+        byStep[4].push(OWN_LIMIT_ERROR);
+      }
     }
 
     var valid = byStep[1].length === 0 && byStep[2].length === 0 && byStep[3].length === 0 && byStep[4].length === 0;
@@ -347,9 +359,12 @@
   function generatePlan(rawAnswers) {
     var answers = rawAnswers || {};
     var validation = validateAnswers(answers);
-    if (!validation.valid) {
-      var firstErr = validation.byStep[2][0] || validation.byStep[3][0] || validation.byStep[4][0] || 'Invalid answers.';
-      throw new Error(firstErr);
+    // Own actions are capped when merging, so an over-limit saved draft must not block plan generation.
+    var coreErrors = validation.byStep[2].concat(validation.byStep[3], validation.byStep[4].filter(function (msg) {
+      return msg !== OWN_LIMIT_ERROR;
+    }));
+    if (coreErrors.length) {
+      throw new Error(coreErrors[0]);
     }
 
     var domainMap = getDomainMap();
@@ -642,7 +657,38 @@
       return (qRank[a.quarter] || 1) - (qRank[b.quarter] || 1);
     });
 
-    var finalItems = recomputeTiers(balanceQuarters(candidates.slice(0, targetCount)));
+    var finalItems = balanceQuarters(candidates.slice(0, targetCount));
+    var ownActions = Array.isArray(answers.ownActions) ? answers.ownActions : [];
+    var ownAllowed = MAX_TOTAL_ACTIONS - targetCount;
+    var ownAdded = 0;
+    for (i = 0; i < ownActions.length && ownAdded < ownAllowed; i++) {
+      var own = ownActions[i];
+      if (!own) continue;
+      var ownHeadline = cleanText(own.headline, 160);
+      if (!ownHeadline) continue;
+      var ownDomain = focusIds.indexOf(own.domainId) !== -1 ? domainMap[own.domainId] : null;
+      var ownQuarter = (own.quarter === 'Q1' || own.quarter === 'Q2' || own.quarter === 'Q3' || own.quarter === 'Q4')
+        ? own.quarter
+        : 'Q1';
+      finalItems.push({
+        id: own.id || ('own-' + i),
+        domainId: own.domainId,
+        domainLabel: ownDomain ? ownDomain.shortLabel : 'Personal',
+        domainFullLabel: ownDomain ? ownDomain.label : 'Personal',
+        tag: ownDomain ? ownDomain.tag : 'OWN',
+        quarter: ownQuarter,
+        kind: 'own',
+        headline: ownHeadline,
+        cadence: 'Your own action',
+        metric: 'Done by end of ' + ownQuarter,
+        whyItFits: 'Added by you',
+        isGuardrail: false,
+        isOwn: true,
+        score: 0
+      });
+      ownAdded++;
+    }
+    finalItems = recomputeTiers(finalItems);
     var tierCounts = computeTierCounts(finalItems);
     var roadmap = buildRoadmap(finalItems);
     var themeText = cleanText(answers.customTheme, 60) || themeLabels[answers.theme] || 'Build & Compound';
@@ -703,6 +749,7 @@
     buildRoadmap: buildRoadmap,
     balanceQuarters: balanceQuarters,
     getFrictionIds: getFrictionIds,
+    MAX_TOTAL_ACTIONS: MAX_TOTAL_ACTIONS,
     formatTrendLabel: formatTrendLabel,
     cleanText: cleanText
   };
