@@ -1200,23 +1200,30 @@
   }
 
   /* ---- Result View: Modern 2027 Command Dashboard ---- */
-  function moveItem(itemId, delta) {
+  function moveItemTo(itemId, newIndex) {
     if (!state.plan) return;
     var items = state.plan.items.slice();
     var idx = -1;
     for (var i = 0; i < items.length; i++) {
       if (items[i].id === itemId) { idx = i; break; }
     }
-    var nextIdx = idx + delta;
-    if (idx === -1 || nextIdx < 0 || nextIdx >= items.length) return;
-    var tmp = items[idx];
-    items[idx] = items[nextIdx];
-    items[nextIdx] = tmp;
+    if (idx === -1) return;
+    var target = Math.max(0, Math.min(items.length - 1, newIndex));
+    if (target === idx) return;
+    var moved = items.splice(idx, 1)[0];
+    items.splice(target, 0, moved);
     state.plan.items = planner.recomputeTiers(items);
     state.plan.tierCounts = planner.computeTierCounts(state.plan.items);
     state.plan.roadmap = planner.buildRoadmap(state.plan.items);
     persist();
     render();
+  }
+
+  function moveItem(itemId, delta) {
+    if (!state.plan) return;
+    for (var i = 0; i < state.plan.items.length; i++) {
+      if (state.plan.items[i].id === itemId) { moveItemTo(itemId, i + delta); return; }
+    }
   }
 
   function copyRawText(text, successMsg) {
@@ -1396,7 +1403,29 @@
         ]);
       }
 
-      return el('article', { className: 'action-card tier-' + item.tier }, [
+      return el('article', {
+        className: 'action-card tier-' + item.tier,
+        draggable: isEditing ? 'false' : 'true',
+        'data-item-id': item.id,
+        onDragstart: function (ev) {
+          ev.dataTransfer.setData('text/plain', item.id);
+          ev.dataTransfer.effectAllowed = 'move';
+          ev.currentTarget.classList.add('is-dragging');
+        },
+        onDragover: function (ev) {
+          ev.preventDefault();
+          ev.dataTransfer.dropEffect = 'move';
+          ev.currentTarget.classList.add('is-drop-target');
+        },
+        onDragleave: function (ev) { ev.currentTarget.classList.remove('is-drop-target'); },
+        onDragend: function (ev) { ev.currentTarget.classList.remove('is-dragging'); },
+        onDrop: function (ev) {
+          ev.preventDefault();
+          ev.currentTarget.classList.remove('is-drop-target');
+          var draggedId = ev.dataTransfer.getData('text/plain');
+          if (draggedId) moveItemTo(draggedId, fullIndex);
+        }
+      }, [
         el('div', { className: 'action-body' }, [
           el('div', { className: 'action-meta' }, [
             el('span', { className: 'action-rank tabular', text: '#' + item.rank }),
@@ -1408,6 +1437,7 @@
           contentNode
         ]),
         el('div', { className: 'action-controls no-print' }, [
+          el('span', { className: 'drag-handle', 'aria-hidden': 'true', title: 'Drag to reorder', text: '⠿' }),
           el('button', {
             type: 'button',
             className: 'icon-btn',
