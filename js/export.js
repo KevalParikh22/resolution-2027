@@ -71,6 +71,7 @@
         var pb = plan.playbooks[p];
         lines.push('### ' + (pb.isAnchor ? '★ ' : '') + escapeMd(pb.domainLabel) + ' — ' + escapeMd(pb.presetLabel));
         lines.push('- **Starting stage:** ' + escapeMd(pb.stageLabel) + ' (' + pb.currentScore + '/10 → ' + pb.targetScore + '/10)');
+        if (pb.whyText) lines.push('- **Why it matters to me:** ' + escapeMd(pb.whyText));
         lines.push('- **Stop doing:** ' + escapeMd(pb.stopDoing));
         lines.push('- **Success metric:** ' + escapeMd(pb.successMetric));
         lines.push('- **First 7-day move:** ' + escapeMd(pb.firstWeekMove));

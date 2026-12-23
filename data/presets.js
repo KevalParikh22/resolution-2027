@@ -105,9 +105,9 @@
   ];
 
   var TRENDS = [
-    { id: 'slipped', label: 'Slipped', symbol: '↓' },
-    { id: 'flat', label: 'Flat', symbol: '→' },
-    { id: 'improved', label: 'Improved', symbol: '↑' }
+    { id: 'slipped', label: 'Got worse', symbol: '↓' },
+    { id: 'flat', label: 'About the same', symbol: '→' },
+    { id: 'improved', label: 'Got better', symbol: '↑' }
   ];
 
   var DOMAINS = [

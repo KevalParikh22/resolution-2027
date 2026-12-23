@@ -691,6 +691,12 @@ button {
   border-bottom: 1px solid var(--border);
 }
 
+.pulse-question {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+}
+
 .year-pair {
   display: flex;
   flex-wrap: wrap;
@@ -1252,6 +1258,12 @@ button {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 14px;
+}
+
+.why-quote {
+  margin-top: 6px;
+  font-style: italic;
+  color: var(--ink-secondary);
 }
 
 .g-box {

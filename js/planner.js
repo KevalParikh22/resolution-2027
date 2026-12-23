@@ -45,9 +45,9 @@
     var a = clamp(Number(y25) || 3, 1, 5);
     var b = clamp(Number(y26) || 3, 1, 5);
     var diff = b - a;
-    if (diff >= 1) return a + '/5 → ' + b + '/5 (+' + diff + ' Upward)';
-    if (diff <= -1) return a + '/5 → ' + b + '/5 (' + diff + ' Needs reset)';
-    return a + '/5 → ' + b + '/5 (Steady)';
+    if (diff >= 1) return a + '/5 → ' + b + '/5 (better year)';
+    if (diff <= -1) return a + '/5 → ' + b + '/5 (tougher year)';
+    return a + '/5 → ' + b + '/5 (about the same)';
   }
 
   function getRating(domainRatings, domainId, fallback) {
@@ -73,7 +73,7 @@
       if (r.trend === 'slipped' && r.score <= 5) {
         reason = 'Low (' + r.score + '/10) & slipped in 2026';
       } else if (r.trend === 'slipped') {
-        reason = 'Slipped in 2026 (' + r.score + '/10)';
+        reason = 'Got worse in 2026 (' + r.score + '/10)';
       } else if (r.score <= 5) {
         reason = 'Biggest balance gap (' + r.score + '/10)';
       } else if (r.trend === 'flat') {
@@ -346,6 +346,7 @@
         frictionLabel: friction.label,
         presetLabel: isCustom ? (targetText || 'Custom focus') : preset.label,
         targetText: targetText,
+        whyText: cleanText(cfg.whyText, 120),
         whyPicked: whyPicked,
         stopDoing: stopDoing,
         tacticalFix: tacticalFix,

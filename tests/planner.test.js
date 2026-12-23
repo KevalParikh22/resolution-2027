@@ -150,7 +150,8 @@ test('custom concrete targetText weaves into playbook and action headlines and e
         stageId: 'tight',
         presetId: 'fin-emergency-fund',
         frictionId: 'impulse-leaks',
-        targetText: 'Save [₹2L] *cash* #1 by Oct'
+        targetText: 'Save [₹2L] *cash* #1 by Oct',
+        whyText: 'Sleep *well* at night'
       }
     })
   }));
@@ -166,6 +167,8 @@ test('custom concrete targetText weaves into playbook and action headlines and e
   assert.ok(md.includes('## Q1–Q4 Roadmap'));
   assert.ok(md.includes('## 2027 Priority Actions'));
   assert.ok(md.includes('\\[₹2L\\] \\*cash\\*'));
+  assert.equal(moneyPB.whyText, 'Sleep *well* at night');
+  assert.ok(md.includes('**Why it matters to me:** Sleep \\*well\\* at night'));
 });
 
 test('charts.computeRadarPoints returns bounded polar coordinates', () => {

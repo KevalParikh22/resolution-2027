@@ -59,7 +59,8 @@
       stageId: domain.stages[0].id,
       presetId: domain.presets[0].id,
       frictionId: domain.frictions[0].id,
-      targetText: ''
+      targetText: '',
+      whyText: ''
     };
   }
 
@@ -483,7 +484,7 @@
 
       return el('div', { className: 'slider-row' }, [
         el('div', { className: 'slider-name' }, [
-          el('strong', { text: domain.shortLabel + (domain.optional ? ' (opt)' : '') }),
+          el('strong', { text: domain.shortLabel + (domain.optional ? ' (optional)' : '') }),
           el('span', { text: domain.label })
         ]),
         slider,
@@ -517,8 +518,8 @@
     return el('div', {}, [
       el('div', { className: 'page-header' }, [
         el('div', {}, [
-          el('h1', {}, [pulseTitleNode, infoTip('Rate each area from 1 to 10 and tap ↓ (went down), → (same), or ↑ (improved).')]),
-          el('p', { text: 'Start with a quick look at your year so your biggest opportunities stand out.' })
+          el('h1', {}, [pulseTitleNode, infoTip('Rate each area from 1 to 10, then tap ↓ got worse, → about the same, or ↑ got better in 2026.')]),
+          el('p', { text: 'Be honest — your answers stay in this browser and only you see them. The areas that need you most will stand out.' })
         ])
       ]),
       el('div', { className: 'name-bar' }, [
@@ -528,6 +529,7 @@
       ]),
       el('div', { className: 'pulse-grid' }, [
         el('section', { className: 'panel' }, [
+          el('p', { className: 'pulse-question', text: 'Overall, how did each year feel? (1 = rough, 5 = great)' }),
           el('div', { className: 'year-pulse-bar' }, [
             el('div', { className: 'year-pair' }, [
               el('div', { className: 'year-group' }, [
@@ -562,6 +564,10 @@
               ])
             ]),
             el('span', { className: 'badge badge-accent tabular', text: planner.formatTrendLabel(state.answers.year2025Rating, state.answers.year2026Rating) })
+          ]),
+          el('p', { className: 'pulse-question', style: 'margin-top:14px;' }, [
+            'Now each area: how satisfied are you today (1–10)? Then mark if it ',
+            el('strong', { text: '↓ got worse' }), ', ', el('strong', { text: '→ stayed the same' }), ' or ', el('strong', { text: '↑ got better' }), ' in 2026.'
           ]),
           el('div', { className: 'slider-list' }, rows)
         ]),
@@ -599,7 +605,7 @@
       var isRec = recIds.indexOf(domain.id) !== -1;
       var isAnchor = state.answers.anchorDomainId === domain.id;
 
-      var trendText = rating.trend === 'slipped' ? '↓ Slipped' : (rating.trend === 'improved' ? '↑ Up' : '→ Flat');
+      var trendText = rating.trend === 'slipped' ? '↓ Got worse' : (rating.trend === 'improved' ? '↑ Got better' : '→ Same');
 
       return el('article', {
         className: 'focus-card' + (isSelected ? ' is-selected' : '') + (isRec ? ' is-recommended' : '')
@@ -873,7 +879,22 @@
           })
         ]),
         el('div', { className: 'field-block', style: 'margin-top:18px; padding-top:16px; border-top:1px solid var(--border);' }, [
-          el('span', { className: 'field-title', text: '4. What usually gets in the way?' }),
+          el('span', { className: 'field-title' }, ['4. Why does this matter to you? (optional)', infoTip('One honest line you will want to read again in March when motivation dips.')]),
+          el('input', {
+            type: 'text',
+            className: 'text-input',
+            maxlength: '120',
+            placeholder: 'e.g. So I feel calmer and proud of myself by December',
+            value: cfg.whyText || '',
+            'aria-label': 'Why ' + domain.label + ' matters to you',
+            onInput: function (ev) {
+              cfg.whyText = ev.target.value;
+              persist();
+            }
+          })
+        ]),
+        el('div', { className: 'field-block', style: 'margin-top:18px; padding-top:16px; border-top:1px solid var(--border);' }, [
+          el('span', { className: 'field-title', text: '5. What usually gets in the way?' }),
           el('div', { className: 'choice-grid-2' }, frictionRadios),
           el('div', { className: 'preview-strip' }, [
             el('strong', { text: 'Stop doing: ' }),
@@ -1471,7 +1492,8 @@
               el('span', { className: 'badge badge-muted', text: activePB.stageLabel })
             ]),
             el('h3', { text: activePB.domainLabel + ' — ' + activePB.presetLabel }),
-            el('p', { text: activePB.whyPicked })
+            el('p', { text: activePB.whyPicked }),
+            activePB.whyText ? el('p', { className: 'why-quote', text: '“' + activePB.whyText + '”' }) : null
           ]),
           el('span', { className: 'badge badge-accent tabular', text: activePB.currentScore + '/10 → ' + activePB.targetScore + '/10' })
         ]),

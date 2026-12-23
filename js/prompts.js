@@ -15,6 +15,7 @@
         '- ' + prefix + pb.domainLabel + ' (' + pb.currentScore + '/10 → ' + pb.targetScore + '/10, ' + pb.stageLabel + '): ' +
         pb.presetLabel +
         (pb.targetText ? ' | Specific target: ' + pb.targetText : '') +
+        (pb.whyText ? ' | Why it matters to me: ' + pb.whyText : '') +
         ' | Stop doing: ' + pb.stopDoing +
         ' | Success looks like: ' + pb.successMetric
       );
@@ -100,6 +101,7 @@
       'My exact situation:',
       '- Main goal: ' + pb.presetLabel,
       '- Specific target: ' + targetLine,
+      (pb.whyText ? '- Why it matters to me: ' + pb.whyText : null),
       '- Where I am today: ' + pb.stageLabel + ' (rated ' + pb.currentScore + '/10 → aiming for ' + pb.targetScore + '/10)',
       '- What usually gets in my way: ' + pb.frictionLabel,
       '- Stop doing: ' + pb.stopDoing,
@@ -114,7 +116,7 @@
       '',
       'Keep everything practical, concise, and tailored to my weekly time limit.'
     ];
-    return lines.join('\n');
+    return lines.filter(function (l) { return l !== null; }).join('\n');
   }
 
   function buildBusyWeekPrompt(plan) {
