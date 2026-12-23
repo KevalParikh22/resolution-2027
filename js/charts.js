@@ -93,8 +93,8 @@
       var ringPts = computeRadarPoints(ringVals, radius, cx, cy, 10);
       svg.appendChild(svgEl('polygon', {
         points: pointsToAttr(ringPts),
-        fill: rIdx === rings.length - 1 ? '#F8FAFC' : 'none',
-        stroke: rIdx === rings.length - 1 ? '#CBD5E1' : '#E2E8F0',
+        fill: rIdx === rings.length - 1 ? '#FDFAF3' : 'none',
+        stroke: rIdx === rings.length - 1 ? '#DCCFB3' : '#ECE3D0',
         'stroke-width': rIdx === rings.length - 1 ? 1.25 : 1
       }));
     }
@@ -123,7 +123,7 @@
         y1: cy,
         x2: outerPts[i].x,
         y2: outerPts[i].y,
-        stroke: isFocused ? '#99F6E4' : '#E2E8F0',
+        stroke: isFocused ? '#C7D0E6' : '#ECE3D0',
         'stroke-width': isFocused ? 1.5 : 1
       }));
 
@@ -138,7 +138,7 @@
         'text-anchor': anchor,
         'font-size': isFocused ? 10.5 : 9.8,
         'font-weight': isFocused ? 700 : 500,
-        fill: isFocused ? '#0F766E' : '#475569',
+        fill: isFocused ? '#1D3461' : '#475569',
         'font-family': 'system-ui, -apple-system, sans-serif'
       }, dom.shortLabel));
     }
@@ -148,8 +148,8 @@
       var targetPts = computeRadarPoints(targetVals, radius, cx, cy, 10);
       svg.appendChild(svgEl('polygon', {
         points: pointsToAttr(targetPts),
-        fill: 'rgba(15, 118, 110, 0.16)',
-        stroke: '#0F766E',
+        fill: 'rgba(212, 175, 55, 0.22)',
+        stroke: '#B8901F',
         'stroke-width': 2,
         'stroke-linejoin': 'round'
       }));
@@ -159,7 +159,7 @@
             cx: targetPts[i].x,
             cy: targetPts[i].y,
             r: 4,
-            fill: '#0F766E',
+            fill: '#B8901F',
             stroke: '#FFFFFF',
             'stroke-width': 1.5
           }));
@@ -171,8 +171,8 @@
     var curPts = computeRadarPoints(currentVals, radius, cx, cy, 10);
     svg.appendChild(svgEl('polygon', {
       points: pointsToAttr(curPts),
-      fill: targetVals.length ? 'rgba(100, 116, 139, 0.10)' : 'rgba(15, 118, 110, 0.18)',
-      stroke: targetVals.length ? '#64748B' : '#0F766E',
+      fill: targetVals.length ? 'rgba(100, 116, 139, 0.10)' : 'rgba(29, 52, 97, 0.16)',
+      stroke: targetVals.length ? '#64748B' : '#1D3461',
       'stroke-width': targetVals.length ? 1.75 : 2,
       'stroke-dasharray': targetVals.length ? '4 3' : null,
       'stroke-linejoin': 'round'
@@ -184,7 +184,7 @@
         cx: curPts[i].x,
         cy: curPts[i].y,
         r: focused ? 3.8 : 2.8,
-        fill: targetVals.length ? '#64748B' : (focused ? '#0F766E' : '#0F766E'),
+        fill: targetVals.length ? '#64748B' : (focused ? '#1D3461' : '#1D3461'),
         stroke: '#FFFFFF',
         'stroke-width': 1.2
       }));

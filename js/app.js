@@ -263,6 +263,21 @@
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
+  function celebrate() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var colors = ['#D4AF37', '#E2C25A', '#1D3461', '#FFFFFF', '#C2410C'];
+    var layer = el('div', { className: 'confetti-layer', 'aria-hidden': 'true' });
+    for (var i = 0; i < 48; i++) {
+      layer.appendChild(el('span', {
+        className: 'confetti-piece',
+        style: 'left:' + Math.round(Math.random() * 100) + '%; background:' + colors[i % colors.length] +
+          '; animation-delay:' + (Math.random() * 0.6).toFixed(2) + 's; transform: rotate(' + Math.round(Math.random() * 360) + 'deg);'
+      }));
+    }
+    document.body.appendChild(layer);
+    setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 3200);
+  }
+
   function buildDashboardAndShow() {
     var check = planner.validateAnswers(state.answers);
     if (!check.valid) {
@@ -282,6 +297,7 @@
     render();
     window.scrollTo({ top: 0, behavior: 'auto' });
     showToast('Your 2027 plan is ready (' + state.plan.items.length + ' priorities).');
+    celebrate();
   }
 
   function toggleValue(arr, value, maxCount) {
@@ -306,7 +322,8 @@
     refs.sidebar.appendChild(el('button', {
       type: 'button',
       className: 'brand-btn',
-      onClick: function () { goToStep('pulse'); }
+      'aria-label': 'Open the welcome screen',
+      onClick: function () { state.view = 'welcome'; render(); window.scrollTo({ top: 0, behavior: 'auto' }); }
     }, [
       el('span', { className: 'brand-mark', text: '27' }),
       el('span', { className: 'brand-copy' }, [
@@ -1606,7 +1623,7 @@
               '2026 Current'
             ]),
             el('span', { className: 'legend-dot' }, [
-              el('span', { className: 'legend-swatch', style: 'background:rgba(15,118,110,0.22); border:1.5px solid #0F766E;' }),
+              el('span', { className: 'legend-swatch', style: 'background:rgba(212,175,55,0.3); border:1.5px solid #B8901F;' }),
               '2027 Target'
             ])
           ])
@@ -1704,10 +1721,66 @@
     ]);
   }
 
+  var welcomeTimer = null;
+
+  function countdownText() {
+    var ms = new Date(2027, 0, 1, 0, 0, 0).getTime() - Date.now();
+    if (ms <= 0) return '2027 is here — let\'s make it count.';
+    var days = Math.floor(ms / 86400000);
+    var hours = Math.floor((ms % 86400000) / 3600000);
+    return days + (days === 1 ? ' day ' : ' days ') + hours + (hours === 1 ? ' hour' : ' hours') + ' to go';
+  }
+
+  function renderWelcome() {
+    var name = planner.cleanText(state.answers.userName, 40);
+    var hasProgress = state.maxStepIndex > 0 || Boolean(state.plan);
+    var countdownNode = el('p', { className: 'welcome-countdown tabular', 'aria-live': 'off', text: countdownText() });
+    welcomeTimer = setInterval(function () { countdownNode.textContent = countdownText(); }, 60000);
+
+    var stepLines = [
+      'Rate 9 life areas in 2 minutes',
+      'Choose the 3–4 that matter most',
+      'One clear goal and your why',
+      'Fit the plan to your real week',
+      'Timeline, priorities and AI coach prompts'
+    ];
+    var pathLabels = STEPS.map(function (st) { return st.label; }).concat(['Your 2027 Plan']);
+
+    return el('section', { className: 'welcome' }, [
+      el('div', { className: 'welcome-sky', 'aria-hidden': 'true' }),
+      el('p', { className: 'welcome-eyebrow', text: 'Your 2027 starts here' }),
+      el('h1', { className: 'welcome-title', text: name ? 'Hi ' + name + ', let\'s plan your 2027' : 'Plan a calmer, more focused 2027' }),
+      countdownNode,
+      el('ol', { className: 'welcome-path' }, pathLabels.map(function (label, i) {
+        return el('li', {}, [
+          el('span', { className: 'welcome-num tabular', text: String(i + 1) }),
+          el('span', {}, [el('strong', { text: label }), el('span', { text: stepLines[i] })])
+        ]);
+      })),
+      el('div', { className: 'welcome-actions' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn btn-primary btn-lg',
+          text: hasProgress ? 'Continue where you left off →' : 'Start my 2027 →',
+          onClick: function () {
+            if (hasProgress && state.plan) { state.view = 'dashboard'; persist(); render(); return; }
+            goToStep(hasProgress ? state.stepId : 'pulse');
+          }
+        })
+      ]),
+      el('p', { className: 'welcome-note', text: 'About 10 minutes · Saved only in this browser · No sign-up' })
+    ]);
+  }
+
   function render() {
+    if (welcomeTimer) { clearInterval(welcomeTimer); welcomeTimer = null; }
+    var shell = document.getElementById('workspace-shell');
+    if (shell) shell.classList.toggle('is-welcome', state.view === 'welcome');
     renderSidebarAndMobile();
     refs.root.innerHTML = '';
-    if (state.view === 'dashboard') {
+    if (state.view === 'welcome') {
+      refs.root.appendChild(renderWelcome());
+    } else if (state.view === 'dashboard') {
       refs.root.appendChild(renderDashboard());
     } else if (state.stepId === 'focus') {
       refs.root.appendChild(renderFocusStep());
@@ -1722,7 +1795,7 @@
 
   function hydrate() {
     var saved = storage.loadState();
-    if (!saved) return;
+    if (!saved) { state.view = 'welcome'; return; }
     if (saved.answers && saved.answers.domainRatings && Array.isArray(saved.answers.focusDomainIds)) {
       state.answers = saved.answers;
       if (!Array.isArray(state.answers.strengths)) state.answers.strengths = [];
