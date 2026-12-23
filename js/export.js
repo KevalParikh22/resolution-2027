@@ -1,6 +1,10 @@
 (function (root) {
   'use strict';
 
+  var promptsMod = (typeof module !== 'undefined' && module.exports)
+    ? require('./prompts.js')
+    : (root.RP && root.RP.prompts);
+
   function escapeMd(text) {
     return String(text == null ? '' : text)
       .replace(/\r?\n+/g, ' ')
@@ -107,6 +111,34 @@
         lines.push('   - *Metric:* ' + escapeMd(item.metric) + ' | *Guidance:* ' + escapeMd(item.whyItFits));
       }
       lines.push('');
+    }
+
+    // Personalized AI Prompts
+    if (promptsMod && typeof promptsMod.buildPrompts === 'function') {
+      var promptList = promptsMod.buildPrompts(plan);
+      if (promptList.length) {
+        lines.push('## AI Prompts');
+        lines.push('');
+        for (var pr = 0; pr < promptList.length; pr++) {
+          var pObj = promptList[pr];
+          lines.push('### ' + escapeMd(pObj.label));
+          if (pObj.byDomain && pObj.byDomain.length) {
+            for (var bd = 0; bd < pObj.byDomain.length; bd++) {
+              var dp = pObj.byDomain[bd];
+              lines.push('');
+              lines.push('**' + escapeMd(dp.domainLabel) + '**');
+              lines.push('```text');
+              lines.push(dp.text);
+              lines.push('```');
+            }
+          } else {
+            lines.push('```text');
+            lines.push(pObj.text);
+            lines.push('```');
+          }
+          lines.push('');
+        }
+      }
     }
 
     return lines.join('\n').trim() + '\n';

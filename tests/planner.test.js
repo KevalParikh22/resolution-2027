@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const DATA = require('../data/presets.js');
 const charts = require('../js/charts.js');
 const planner = require('../js/planner.js');
+const prompts = require('../js/prompts.js');
 const exportPlan = require('../js/export.js');
 const storage = require('../js/storage.js');
 
@@ -198,4 +199,28 @@ test('storage v3 safely handles corruption and ignores older v1/v2 schemas', () 
 
   map.set(storage.STORAGE_KEY, JSON.stringify({ schemaVersion: 2, data: { old: true } }));
   assert.equal(storage.loadState(mockStore), null);
+});
+
+test('prompts.buildPrompts creates 5 tailored prompts filled with real plan details', () => {
+  const plan = planner.generatePlan(baseAnswers());
+  const list = prompts.buildPrompts(plan);
+
+  assert.deepEqual(
+    list.map((p) => p.id),
+    ['context', 'weekly', 'research', 'busy', 'quarterly']
+  );
+
+  const ctx = list.find((p) => p.id === 'context');
+  assert.ok(ctx.text.includes('Build & Compound'));
+  assert.ok(ctx.text.includes('Save ₹2L buffer by Oct'));
+  assert.ok(ctx.text.includes('6–9 hrs / week'));
+
+  const research = list.find((p) => p.id === 'research');
+  assert.equal(research.byDomain.length, plan.playbooks.length);
+  assert.ok(research.byDomain.some((d) => d.domainId === 'money' && d.text.includes('Save ₹2L buffer by Oct')));
+
+  const md = exportPlan.toMarkdown(plan);
+  assert.ok(md.includes('## AI Prompts'));
+  assert.ok(md.includes('### AI Context'));
+  assert.ok(md.includes('### Research Goal'));
 });

@@ -4,6 +4,7 @@
   var DATA = root.RP && root.RP.DATA;
   var charts = root.RP && root.RP.charts;
   var planner = root.RP && root.RP.planner;
+  var prompts = root.RP && root.RP.prompts;
   var exportPlan = root.RP && root.RP.exportPlan;
   var storage = root.RP && root.RP.storage;
 
@@ -76,6 +77,8 @@
     maxStepIndex: 0,
     activeCalibrateId: null,
     activePlaybookId: null,
+    activePromptId: 'context',
+    activePromptDomainId: null,
     tierFilter: 'ALL',
     domainFilter: 'ALL',
     answers: createDefaultAnswers(),
@@ -1022,6 +1025,32 @@
     render();
   }
 
+  function copyRawText(text, successMsg) {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(
+        function () { showToast(successMsg); },
+        function () { fallbackCopyText(text, successMsg); }
+      );
+      return;
+    }
+    fallbackCopyText(text, successMsg);
+  }
+
+  function fallbackCopyText(text, successMsg) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', 'readonly');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    ta.style.pointerEvents = 'none';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    showToast(ok ? successMsg : 'Select and copy the prompt text manually.');
+  }
+
   function renderDashboard() {
     var plan = state.plan;
     if (!plan) {
@@ -1215,6 +1244,68 @@
       ]);
     });
 
+    var promptList = (prompts && typeof prompts.buildPrompts === 'function')
+      ? prompts.buildPrompts(plan)
+      : [];
+    var activePrompt = promptList.filter(function (p) { return p.id === state.activePromptId; })[0] || promptList[0];
+    var activeResearchDomain = null;
+    var activePromptText = activePrompt ? activePrompt.text : '';
+
+    if (activePrompt && Array.isArray(activePrompt.byDomain) && activePrompt.byDomain.length) {
+      activeResearchDomain = activePrompt.byDomain.filter(function (d) {
+        return d.domainId === state.activePromptDomainId;
+      })[0] || activePrompt.byDomain[0];
+      state.activePromptDomainId = activeResearchDomain.domainId;
+      activePromptText = activeResearchDomain.text;
+    }
+
+    var promptSection = activePrompt
+      ? el('section', { className: 'panel prompt-panel no-print', id: 'ai-prompts-section' }, [
+          el('div', { className: 'section-top' }, [
+            el('h2', {}, [
+              'AI Prompts',
+              infoTip('Copy these prompts into ChatGPT, Claude, Gemini, or any daily AI so it gives advice tailored to your exact 2027 plan.')
+            ]),
+            el('div', { className: 'domain-tabs', style: 'margin-bottom:0;' }, promptList.map(function (p) {
+              return el('button', {
+                type: 'button',
+                className: 'tab-btn' + (p.id === activePrompt.id ? ' is-active' : ''),
+                text: p.label,
+                onClick: function () {
+                  state.activePromptId = p.id;
+                  render();
+                }
+              });
+            }))
+          ]),
+          activePrompt.byDomain && activePrompt.byDomain.length > 1
+            ? el('div', { className: 'prompt-subtabs' }, activePrompt.byDomain.map(function (d) {
+                return el('button', {
+                  type: 'button',
+                  className: 'filter-pill' + (activeResearchDomain && d.domainId === activeResearchDomain.domainId ? ' is-active' : ''),
+                  text: d.label,
+                  onClick: function () {
+                    state.activePromptDomainId = d.domainId;
+                    render();
+                  }
+                });
+              }))
+            : null,
+          el('div', { className: 'prompt-meta-row' }, [
+            el('p', { className: 'prompt-hint', text: activePrompt.hint }),
+            el('button', {
+              type: 'button',
+              className: 'btn btn-primary btn-sm',
+              text: 'Copy Prompt',
+              onClick: function () {
+                copyRawText(activePromptText, 'Copied "' + activePrompt.label + '" prompt.');
+              }
+            })
+          ]),
+          el('pre', { className: 'prompt-preview', text: activePromptText })
+        ])
+      : null;
+
     return el('div', {}, [
       el('div', { className: 'print-only-header' }, [
         el('div', { className: 'print-title', text: '2027 Strategy Dashboard — ' + plan.meta.theme }),
@@ -1226,6 +1317,15 @@
           el('p', { text: 'Focused on ' + plan.meta.anchorLabel + ' · ' + plan.meta.pace + ' pace · ' + plan.meta.weeklyHours })
         ]),
         el('div', { className: 'dash-toolbar no-print' }, [
+          el('button', {
+            type: 'button',
+            className: 'btn btn-sm',
+            text: 'AI Prompts',
+            onClick: function () {
+              var section = document.getElementById('ai-prompts-section');
+              if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }),
           el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Print / PDF', onClick: function () { window.print(); } }),
           el('button', {
             type: 'button',
@@ -1373,7 +1473,8 @@
           ? actionCards
           : [el('p', { style: 'font-size:0.88rem; color:var(--ink-muted); padding:8px 0;', text: 'No actions match this filter.' })]
         )
-      ])
+      ]),
+      promptSection
     ]);
   }
 

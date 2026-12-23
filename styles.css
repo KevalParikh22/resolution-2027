@@ -1422,6 +1422,48 @@ button {
   display: none;
 }
 
+/* AI Prompts Panel */
+.prompt-panel {
+  margin-top: 18px;
+}
+
+.prompt-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.prompt-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.prompt-hint {
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.prompt-preview {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--ink-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
 /* Modal & Toast */
 .modal-backdrop {
   position: fixed;
