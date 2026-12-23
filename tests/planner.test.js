@@ -217,6 +217,11 @@ test('prompts.buildPrompts creates 5 tailored prompts filled with real plan deta
   assert.ok(ctx.text.includes('Build & Compound'));
   assert.ok(ctx.text.includes('Save ₹2L buffer by Oct'));
   assert.ok(ctx.text.includes('6–9 hrs / week'));
+  assert.ok(ctx.text.includes('progress tracker'));
+  assert.ok(ctx.text.includes('weekly reminder'));
+  assert.ok(plan.items.every((it) => ctx.text.includes(it.headline)));
+  assert.ok(!ctx.text.includes('null'));
+  assert.ok(list.find((p) => p.id === 'weekly').text.includes('Progress summary'));
 
   const research = list.find((p) => p.id === 'research');
   assert.equal(research.byDomain.length, plan.playbooks.length);
@@ -224,12 +229,12 @@ test('prompts.buildPrompts creates 5 tailored prompts filled with real plan deta
 
   const md = exportPlan.toMarkdown(plan);
   assert.ok(md.includes('## AI Prompts'));
-  assert.ok(md.includes('### AI Context'));
+  assert.ok(md.includes('### Coach Setup'));
   assert.ok(md.includes('### Research Goal'));
 
   const namedPlan = planner.generatePlan(baseAnswers({ userName: 'Keval' }));
   assert.equal(namedPlan.meta.userName, 'Keval');
   const namedPrompts = prompts.buildPrompts(namedPlan);
-  assert.ok(namedPrompts[0].text.includes("Keval's practical 2027 planning assistant"));
+  assert.ok(namedPrompts[0].text.includes("Keval's practical 2027 coach"));
   assert.ok(exportPlan.toMarkdown(namedPlan).startsWith("# Keval's 2027 Plan"));
 });
