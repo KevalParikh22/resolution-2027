@@ -409,3 +409,141 @@ test('generatePlan balances roadmap to 3/3/3/3 for targetCount 12 and 3/3/2/2 fo
   };
   assert.deepEqual(counts10, { Q1: 3, Q2: 3, Q3: 2, Q4: 2 });
 });
+
+test('MAX_TOTAL_ACTIONS is 20 and createDefaultAnswers / hydrate default ownActions to []', () => {
+  assert.equal(planner.MAX_TOTAL_ACTIONS, 20);
+
+  const saved = baseAnswers();
+  delete saved.ownActions;
+  const origWindow = global.window;
+  const origDocument = global.document;
+  global.window = {
+    RP: {
+      DATA,
+      charts,
+      planner,
+      prompts,
+      exportPlan,
+      storage: { loadState: () => ({ answers: saved }) }
+    }
+  };
+  global.document = { addEventListener: () => {} };
+  try {
+    delete require.cache[require.resolve('../js/app.js')];
+    require('../js/app.js');
+    assert.deepEqual(global.window.RP.app.getState().answers.ownActions, []);
+  } finally {
+    global.window = origWindow;
+    global.document = origDocument;
+  }
+});
+
+test('generatePlan appends own actions with their chosen quarter and resolved domain metadata', () => {
+  const ownActions = [
+    { id: 'own-1', headline: 'Learn 20 basic Spanish phrases', domainId: 'money', quarter: 'Q3' },
+    { id: 'own-2', headline: 'Book an annual checkup', domainId: 'general', quarter: 'Q2' },
+    { id: 'own-3', headline: 'Declutter the garage', domainId: 'bogus', quarter: 'Q9' }
+  ];
+  const plan = planner.generatePlan(baseAnswers({ targetCount: 12, ownActions }));
+  const money = DATA.DOMAINS.find((d) => d.id === 'money');
+
+  assert.equal(plan.items.length, 15);
+  assert.equal(plan.items.slice(0, 12).some((it) => it.isOwn), false);
+  const own = plan.items.slice(12);
+  assert.deepEqual(own.map((it) => it.id), ['own-1', 'own-2', 'own-3']);
+  assert.ok(own.every((it) => it.isOwn === true && it.kind === 'own' && it.isGuardrail === false && it.score === 0));
+
+  assert.equal(own[0].quarter, 'Q3');
+  assert.equal(own[0].domainId, 'money');
+  assert.equal(own[0].domainLabel, money.shortLabel);
+  assert.equal(own[0].domainFullLabel, money.label);
+  assert.equal(own[0].tag, money.tag);
+  assert.equal(own[0].cadence, 'Your own action');
+  assert.equal(own[0].metric, 'Done by end of Q3');
+  assert.equal(own[0].whyItFits, 'Added by you');
+
+  assert.equal(own[1].quarter, 'Q2');
+  assert.equal(own[1].domainLabel, 'Personal');
+  assert.equal(own[1].domainFullLabel, 'Personal');
+  assert.equal(own[1].tag, 'OWN');
+  assert.equal(own[1].metric, 'Done by end of Q2');
+
+  assert.equal(own[2].quarter, 'Q1');
+  assert.equal(own[2].domainLabel, 'Personal');
+  assert.equal(own[2].tag, 'OWN');
+
+  assert.ok(plan.roadmap.Q3.some((rm) => rm.id === 'own-1'));
+  assert.ok(plan.roadmap.Q2.some((rm) => rm.id === 'own-2'));
+  assert.equal(plan.roadmap.Q1.filter((rm) => rm.id === 'own-3').length, 1);
+  assert.equal(plan.tierCounts.P1 + plan.tierCounts.P2 + plan.tierCounts.P3, 15);
+});
+
+test('generatePlan skips own actions with empty or whitespace headlines and cleans valid ones', () => {
+  const ownActions = [
+    { id: 'own-blank', headline: '', domainId: 'general', quarter: 'Q1' },
+    { id: 'own-spaces', headline: '   \t  ', domainId: 'money', quarter: 'Q2' },
+    { id: 'own-null', headline: null, domainId: 'general', quarter: 'Q1' },
+    {},
+    { id: 'own-ok', headline: '   Learn 20 basic Spanish phrases   ', domainId: 'general', quarter: 'Q4' }
+  ];
+  const plan = planner.generatePlan(baseAnswers({ targetCount: 12, ownActions }));
+  assert.equal(plan.items.length, 13);
+  const own = plan.items.filter((it) => it.isOwn);
+  assert.equal(own.length, 1);
+  assert.equal(own[0].id, 'own-ok');
+  assert.equal(own[0].headline, 'Learn 20 basic Spanish phrases');
+  assert.equal(own[0].quarter, 'Q4');
+});
+
+test('own actions are capped at 20 - targetCount and over-limit answers report the exact step 4 error', () => {
+  const ownActions = [];
+  for (let i = 1; i <= 9; i++) {
+    ownActions.push({ id: 'own-' + i, headline: 'My own action ' + i, domainId: 'general', quarter: 'Q2' });
+  }
+
+  const check = planner.validateAnswers(baseAnswers({ targetCount: 12, ownActions }));
+  assert.equal(check.valid, false);
+  assert.deepEqual(check.byStep[4], [
+    'You can have at most 20 actions in total. Remove some of your own actions or pick fewer suggested ones.'
+  ]);
+
+  const capped = planner.generatePlan(baseAnswers({ targetCount: 12, ownActions }));
+  assert.equal(capped.items.length, 20);
+  const own = capped.items.filter((it) => it.isOwn);
+  assert.equal(own.length, 8);
+  assert.deepEqual(own.map((it) => it.id), ['own-1', 'own-2', 'own-3', 'own-4', 'own-5', 'own-6', 'own-7', 'own-8']);
+
+  const atLimit = planner.validateAnswers(baseAnswers({ targetCount: 12, ownActions: ownActions.slice(0, 8) }));
+  assert.equal(atLimit.valid, true);
+  assert.equal(planner.generatePlan(baseAnswers({ targetCount: 10, ownActions })).items.length, 19);
+  assert.equal(planner.validateAnswers(baseAnswers({ targetCount: 10, ownActions })).valid, true);
+  assert.equal(planner.generatePlan(baseAnswers({ targetCount: 11, ownActions })).items.length, 20);
+  assert.equal(planner.validateAnswers(baseAnswers({ targetCount: 11, ownActions })).valid, true);
+
+  const blanks = ownActions.slice(0, 7).concat([
+    { id: 'blank-1', headline: '  ', domainId: 'general', quarter: 'Q1' },
+    { id: 'blank-2', headline: '', domainId: 'general', quarter: 'Q1' }
+  ]);
+  assert.equal(planner.validateAnswers(baseAnswers({ targetCount: 12, ownActions: blanks })).valid, true);
+});
+
+test('answers without ownActions generate the same plan as before and Markdown includes own action headlines', () => {
+  const legacy = baseAnswers();
+  delete legacy.ownActions;
+  const emptyOwn = baseAnswers({ ownActions: [] });
+  const without = planner.generatePlan(legacy);
+  const withEmpty = planner.generatePlan(emptyOwn);
+  assert.deepEqual(without, withEmpty);
+  assert.equal(without.items.length, 12);
+  assert.equal(without.items.some((it) => it.isOwn), false);
+
+  const plan = planner.generatePlan(baseAnswers({
+    targetCount: 12,
+    ownActions: [
+      { id: 'own-escaped', headline: 'Learn *20* basic Spanish phrases by [Goa]', domainId: 'general', quarter: 'Q4' }
+    ]
+  }));
+  const md = exportPlan.toMarkdown(plan);
+  assert.ok(md.includes('Learn \\*20\\* basic Spanish phrases by \\[Goa\\]'));
+  assert.ok(prompts.buildPrompts(plan)[0].text.includes('Learn *20* basic Spanish phrases by [Goa]'));
+});

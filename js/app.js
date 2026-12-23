@@ -89,6 +89,7 @@
       customTheme: '',
       strengths: [],
       blockers: [],
+      ownActions: [],
       haveNote: '',
       horizonNote: ''
     };
@@ -108,6 +109,9 @@
     plan: null,
     editingItemId: null,
     editingText: '',
+    ownDraft: '',
+    ownDomainDraft: 'general',
+    ownQuarterDraft: 'Q1',
     errors: []
   };
 
@@ -234,6 +238,9 @@
             state.tierFilter = 'ALL';
             state.domainFilter = 'ALL';
             state.editingItemId = null;
+            state.ownDraft = '';
+            state.ownDomainDraft = 'general';
+            state.ownQuarterDraft = 'Q1';
             state.errors = [];
             persist();
             render();
@@ -1000,6 +1007,66 @@
       });
     });
 
+    if (!Array.isArray(state.answers.ownActions)) state.answers.ownActions = [];
+    var ownActions = state.answers.ownActions;
+    var targetCount = Math.max(10, Math.min(12, Number(state.answers.targetCount) || 10));
+    var ownAllowed = planner.MAX_TOTAL_ACTIONS - targetCount;
+
+    function addOwnAction() {
+      var clean = planner.cleanText(state.ownDraft, 160);
+      if (!clean) return;
+      if (ownActions.length >= ownAllowed) {
+        showToast('Limit reached: 20 actions in total.');
+        return;
+      }
+      ownActions.push({
+        id: 'own-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        headline: clean,
+        domainId: state.ownDomainDraft,
+        quarter: state.ownQuarterDraft
+      });
+      state.ownDraft = '';
+      persist();
+      render();
+    }
+
+    var ownDomainOptions = [el('option', {
+      value: 'general',
+      selected: state.ownDomainDraft === 'general',
+      text: 'General'
+    })].concat(state.answers.focusDomainIds.map(function (id) {
+      var d = getDomain(id);
+      return d ? el('option', {
+        value: d.id,
+        selected: state.ownDomainDraft === d.id,
+        text: d.shortLabel
+      }) : null;
+    }));
+
+    var ownRows = ownActions.map(function (act, idx) {
+      var actDomain = getDomain(act.domainId);
+      return el('div', {
+        className: 'choice-row',
+        style: 'padding:8px 11px; align-items:center; justify-content:space-between;'
+      }, [
+        el('span', { className: 'choice-copy' }, [
+          el('strong', { text: act.headline }),
+          el('span', { text: (actDomain ? actDomain.shortLabel : 'Personal') + ' · ' + (act.quarter || 'Q1') })
+        ]),
+        el('button', {
+          type: 'button',
+          className: 'icon-btn',
+          text: '×',
+          'aria-label': 'Remove ' + act.headline,
+          onClick: function () {
+            ownActions.splice(idx, 1);
+            persist();
+            render();
+          }
+        })
+      ]);
+    });
+
     return el('div', {}, [
       el('div', { className: 'page-header' }, [
         el('div', {}, [
@@ -1042,6 +1109,10 @@
                   className: 'seg-btn tabular' + (state.answers.targetCount === cnt ? ' is-active' : ''),
                   text: cnt + ' pts',
                   onClick: function () {
+                    if (ownActions.length > planner.MAX_TOTAL_ACTIONS - cnt) {
+                      showToast('Limit reached: 20 actions in total.');
+                      return;
+                    }
                     state.answers.targetCount = cnt;
                     state.answers.targetManuallySet = true;
                     persist();
@@ -1077,6 +1148,43 @@
             el('span', { className: 'field-title', style: 'margin-top:12px;' }, ['What usually slows you down? (up to 2)', infoTip('Adds simple habits to stop the same problems from repeating in 2027.')]),
             el('div', { className: 'choice-list' }, blockerChecks)
           ])
+        ]),
+        el('div', { className: 'field-block', style: 'margin-top:18px; padding-top:16px; border-top:1px solid var(--border);' }, [
+          el('span', { className: 'field-title', text: 'Add your own actions (optional)' }),
+          el('p', { className: 'timeline-note', style: 'margin-bottom:0;', text: 'Anything personal the suggestions missed. They join your plan and timeline.' }),
+          el('div', { style: 'display:flex; flex-wrap:wrap; gap:8px; align-items:center;' }, [
+            el('input', {
+              type: 'text',
+              className: 'text-input',
+              style: 'flex:1 1 260px;',
+              maxlength: '160',
+              placeholder: 'e.g. Learn 20 basic Spanish phrases before the Goa trip',
+              value: state.ownDraft || '',
+              'aria-label': 'Your own action',
+              onInput: function (ev) { state.ownDraft = ev.target.value; }
+            }),
+            el('select', {
+              className: 'text-input',
+              style: 'width:auto;',
+              'aria-label': 'Own action focus area',
+              onChange: function (ev) { state.ownDomainDraft = ev.target.value; }
+            }, ownDomainOptions),
+            el('select', {
+              className: 'text-input',
+              style: 'width:auto;',
+              'aria-label': 'Own action quarter',
+              onChange: function (ev) { state.ownQuarterDraft = ev.target.value; }
+            }, ['Q1', 'Q2', 'Q3', 'Q4'].map(function (q) {
+              return el('option', { value: q, selected: state.ownQuarterDraft === q, text: q });
+            })),
+            el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Add', onClick: addOwnAction })
+          ]),
+          ownRows.length ? el('div', { className: 'choice-list' }, ownRows) : null,
+          el('span', {
+            className: 'field-title',
+            style: 'text-transform:none; letter-spacing:0; font-weight:600;',
+            text: targetCount + ' suggested + ' + ownActions.length + ' yours = ' + (targetCount + ownActions.length) + ' of ' + planner.MAX_TOTAL_ACTIONS
+          })
         ])
       ]),
       el('div', { className: 'step-footer' }, [
@@ -1589,6 +1697,7 @@
       state.answers = saved.answers;
       if (!Array.isArray(state.answers.strengths)) state.answers.strengths = [];
       if (!Array.isArray(state.answers.blockers)) state.answers.blockers = [];
+      if (!Array.isArray(state.answers.ownActions)) state.answers.ownActions = [];
       if (!state.answers.domainConfigs) state.answers.domainConfigs = {};
       state.answers.focusDomainIds.forEach(ensureDomainConfig);
     }
