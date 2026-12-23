@@ -19,8 +19,11 @@
       return '';
     }
 
+    var planHeading = plan.meta.userName
+      ? escapeMd(plan.meta.userName) + '\'s 2027 Plan — ' + escapeMd(plan.meta.theme)
+      : '2027 Plan — ' + escapeMd(plan.meta.theme);
     var lines = [];
-    lines.push('# 2027 Strategy Dashboard — ' + escapeMd(plan.meta.theme));
+    lines.push('# ' + planHeading);
     lines.push('');
     lines.push(
       'Generated: ' + escapeMd(plan.meta.generatedAt) +
@@ -147,11 +150,15 @@
   function downloadMarkdown(plan, filename) {
     if (typeof document === 'undefined' || typeof Blob === 'undefined') return false;
     var md = toMarkdown(plan);
+    var slugName = plan && plan.meta && plan.meta.userName
+      ? plan.meta.userName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+      : '';
+    var defaultName = slugName ? slugName + '-2027-plan.md' : '2027-plan.md';
     var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = filename || '2027-strategy-dashboard.md';
+    a.download = filename || defaultName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

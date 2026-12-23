@@ -5,9 +5,9 @@
   --surface-hover: #F1F5F9;
 
   --ink: #0F172A;
-  --ink-secondary: #334155;
-  --ink-muted: #64748B;
-  --ink-subtle: #94A3B8;
+  --ink-secondary: #1E293B;
+  --ink-muted: #475569;
+  --ink-subtle: #526071;
 
   --border: #E2E8F0;
   --border-strong: #CBD5E1;
@@ -48,7 +48,7 @@
 }
 
 html {
-  font-size: 15px;
+  font-size: 16.5px;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -57,9 +57,58 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
-  line-height: 1.5;
+  line-height: 1.56;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: #FFFFFF;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 12px;
+}
+
+.name-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.name-bar label {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.name-bar .text-input {
+  max-width: 260px;
+  padding: 8px 12px;
+  font-size: 0.94rem;
+}
+
+.name-bar-hint {
+  font-size: 0.84rem;
+  color: var(--ink-muted);
 }
 
 h1, h2, h3, h4 {
@@ -448,7 +497,8 @@ button {
 }
 
 .tip:hover::after,
-.tip:focus-visible::after {
+.tip:focus-visible::after,
+.tip.is-open::after {
   opacity: 1;
   visibility: visible;
 }

@@ -21,8 +21,28 @@
       className: 'tip no-print',
       'data-tip': text,
       'aria-label': text,
-      text: '?'
+      'aria-expanded': 'false',
+      text: '?',
+      onClick: function (ev) {
+        ev.stopPropagation();
+        var btn = ev.currentTarget;
+        var willOpen = !btn.classList.contains('is-open');
+        var all = document.querySelectorAll('.tip.is-open');
+        for (var i = 0; i < all.length; i++) {
+          all[i].classList.remove('is-open');
+          all[i].setAttribute('aria-expanded', 'false');
+        }
+        if (willOpen) {
+          btn.classList.add('is-open');
+          btn.setAttribute('aria-expanded', 'true');
+        }
+      }
     });
+  }
+
+  function brandPlanTitle() {
+    var nm = planner.cleanText(state.answers && state.answers.userName, 40);
+    return nm ? nm + '\'s 2027 Plan' : '2027 Plan';
   }
 
   function createDefaultRatings() {
@@ -52,6 +72,7 @@
       configs[DATA.DOMAINS[i].id] = createDefaultDomainConfig(DATA.DOMAINS[i]);
     }
     return {
+      userName: '',
       year2025Rating: 3,
       year2026Rating: 3,
       domainRatings: ratings,
@@ -280,8 +301,8 @@
     }, [
       el('span', { className: 'brand-mark', text: '27' }),
       el('span', { className: 'brand-copy' }, [
-        el('strong', { text: '2027 Plan' }),
-        el('span', { text: 'Simple resolution guide' })
+        el('strong', { text: brandPlanTitle() }),
+        el('span', { text: 'Personal resolution guide' })
       ])
     ]));
 
@@ -293,6 +314,7 @@
         type: 'button',
         className: 'sb-nav-item' + (isActive ? ' is-active' : (isDone ? ' is-done' : '')),
         disabled: !enabled,
+        'aria-current': isActive ? 'step' : null,
         onClick: function () { if (enabled) goToStep(st.id); }
       }, [
         el('span', { className: 'sb-step-dot', text: isDone && !isActive ? '✓' : st.num }),
@@ -360,7 +382,7 @@
     footerBtns.push(el('button', {
       type: 'button',
       className: 'btn btn-ghost btn-sm btn-full',
-      text: 'Reset Workspace',
+      text: 'Start Over',
       onClick: resetAll
     }));
     refs.sidebar.appendChild(el('div', { className: 'sb-footer' }, footerBtns));
@@ -375,9 +397,9 @@
         onClick: function () { goToStep('pulse'); }
       }, [
         el('span', { className: 'brand-mark', text: '27' }),
-        el('strong', { style: 'font-size:0.9rem;', text: '2027 Plan' })
+        el('strong', { style: 'font-size:0.95rem;', text: brandPlanTitle() })
       ]),
-      el('button', { type: 'button', className: 'btn btn-ghost btn-sm', text: 'Reset', onClick: resetAll })
+      el('button', { type: 'button', className: 'btn btn-ghost btn-sm', text: 'Start Over', onClick: resetAll })
     ]));
     var mhPills = STEPS.map(function (st, idx) {
       var active = state.view === 'step' && state.stepId === st.id;
@@ -470,12 +492,39 @@
       ]);
     });
 
+    var greetingName = planner.cleanText(state.answers.userName, 40);
+    var pulseTitleNode = el('span', { text: greetingName ? 'Hi ' + greetingName + ', how was your 2026?' : 'How was your 2026?' });
+    var nameInput = el('input', {
+      id: 'user-name-input',
+      type: 'text',
+      className: 'text-input',
+      maxlength: '40',
+      autocomplete: 'given-name',
+      placeholder: 'e.g. Keval',
+      value: state.answers.userName || '',
+      onInput: function (ev) {
+        state.answers.userName = ev.target.value;
+        var nm = planner.cleanText(ev.target.value, 40);
+        pulseTitleNode.textContent = nm ? 'Hi ' + nm + ', how was your 2026?' : 'How was your 2026?';
+        var brandStrong = refs.sidebar.querySelector('.brand-copy strong');
+        if (brandStrong) brandStrong.textContent = brandPlanTitle();
+        var mobileStrong = refs.mobileHeader.querySelector('strong');
+        if (mobileStrong) mobileStrong.textContent = brandPlanTitle();
+        persist();
+      }
+    });
+
     return el('div', {}, [
       el('div', { className: 'page-header' }, [
         el('div', {}, [
-          el('h1', {}, ['How was your 2026?', infoTip('Rate each area from 1 to 10 and tap ↓ (went down), → (same), or ↑ (improved).')]),
-          el('p', { text: 'Start with an honest snapshot so your biggest opportunities stand out.' })
+          el('h1', {}, [pulseTitleNode, infoTip('Rate each area from 1 to 10 and tap ↓ (went down), → (same), or ↑ (improved).')]),
+          el('p', { text: 'Start with a quick look at your year so your biggest opportunities stand out.' })
         ])
+      ]),
+      el('div', { className: 'name-bar' }, [
+        el('label', { for: 'user-name-input', text: 'Your name' }),
+        nameInput,
+        el('span', { className: 'name-bar-hint', text: 'Optional — personalizes your 2027 plan & AI prompts.' })
       ]),
       el('div', { className: 'pulse-grid' }, [
         el('section', { className: 'panel' }, [
@@ -1308,13 +1357,13 @@
 
     return el('div', {}, [
       el('div', { className: 'print-only-header' }, [
-        el('div', { className: 'print-title', text: '2027 Strategy Dashboard — ' + plan.meta.theme }),
-        el('p', { text: 'Life Balance: ' + plan.balance.currentAvg + ' → ' + plan.balance.targetAvg + '/10 · ' + plan.meta.focusCount + ' Focus Domains · ' + plan.items.length + ' Actions · ' + plan.meta.generatedAt })
+        el('div', { className: 'print-title', text: (plan.meta.userName ? plan.meta.userName + '\'s ' : '') + '2027 Plan — ' + plan.meta.theme }),
+        el('p', { text: 'Overall Score: ' + plan.balance.currentAvg + ' → ' + plan.balance.targetAvg + '/10 · ' + plan.meta.focusCount + ' Focus Areas · ' + plan.items.length + ' Priorities · ' + plan.meta.generatedAt })
       ]),
       el('div', { className: 'page-header' }, [
         el('div', {}, [
-          el('h1', { text: plan.meta.theme }),
-          el('p', { text: 'Focused on ' + plan.meta.anchorLabel + ' · ' + plan.meta.pace + ' pace · ' + plan.meta.weeklyHours })
+          el('h1', { text: plan.meta.userName ? plan.meta.userName + '\'s 2027 Plan' : plan.meta.theme }),
+          el('p', { text: (plan.meta.userName ? plan.meta.theme + ' · ' : '') + 'Focused on ' + plan.meta.anchorLabel + ' · ' + plan.meta.pace + ' pace · ' + plan.meta.weeklyHours })
         ]),
         el('div', { className: 'dash-toolbar no-print' }, [
           el('button', {
@@ -1350,7 +1399,7 @@
       ]),
       el('section', { className: 'kpi-grid' }, [
         el('div', { className: 'kpi-card' }, [
-          el('div', { className: 'kpi-label', text: 'Life Balance' }),
+          el('div', { className: 'kpi-label', text: 'Overall Score' }),
           el('div', { className: 'kpi-value tabular', text: plan.balance.currentAvg + ' → ' + plan.balance.targetAvg }),
           el('div', { className: 'kpi-sub', text: '+' + plan.balance.deltaAvg + ' point goal' })
         ]),
@@ -1536,8 +1585,22 @@
     refs.modalBackdrop.addEventListener('click', function (ev) {
       if (ev.target === refs.modalBackdrop) closeModal();
     });
+    document.addEventListener('click', function () {
+      var openTips = document.querySelectorAll('.tip.is-open');
+      for (var i = 0; i < openTips.length; i++) {
+        openTips[i].classList.remove('is-open');
+        openTips[i].setAttribute('aria-expanded', 'false');
+      }
+    });
     document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && !refs.modalBackdrop.hidden) closeModal();
+      if (ev.key === 'Escape') {
+        if (!refs.modalBackdrop.hidden) closeModal();
+        var openTips = document.querySelectorAll('.tip.is-open');
+        for (var i = 0; i < openTips.length; i++) {
+          openTips[i].classList.remove('is-open');
+          openTips[i].setAttribute('aria-expanded', 'false');
+        }
+      }
     });
 
     hydrate();

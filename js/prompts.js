@@ -38,10 +38,12 @@
     var f = plan.foundation || {};
     var strengths = joinClean(f.strengths, 'steady focus');
     var blockers = joinClean(f.blockers, 'losing focus when busy');
+    var owner = plan.meta.userName ? plan.meta.userName + '\'s' : 'my';
+    var ownerCap = plan.meta.userName ? plan.meta.userName + '\'s' : 'My';
     var lines = [
-      'You are my practical 2027 planning assistant. Keep advice concise, specific, and realistic — no long lectures or generic motivation.',
+      'You are ' + owner + ' practical 2027 planning assistant. Keep advice concise, specific, and realistic — no long lectures or generic motivation.',
       '',
-      'My 2027 snapshot:',
+      ownerCap + ' 2027 snapshot:',
       '- Theme: ' + plan.meta.theme + ' (' + plan.meta.pace + ' pace, ' + plan.meta.weeklyHours + ')',
       '- Life balance goal: ' + plan.balance.currentAvg + '/10 → ' + plan.balance.targetAvg + '/10',
       '- What I already have: ' + (f.haveNote || plan.meta.weeklyHours),
@@ -67,8 +69,9 @@
   function buildWeeklyPrompt(plan) {
     var f = plan.foundation || {};
     var p1Items = (plan.items || []).filter(function (it) { return it.tier === 'P1'; });
+    var owner = plan.meta.userName ? plan.meta.userName + '\'s' : 'my';
     var lines = [
-      'Run a quick Sunday check-in for my 2027 plan (' + plan.meta.theme + ').',
+      'Run a quick Sunday check-in for ' + owner + ' 2027 plan (' + plan.meta.theme + ').',
       'Time I have this coming week: ' + plan.meta.weeklyHours + ' (' + plan.meta.pace + ' pace).',
       'Main blocker to watch for: ' + joinClean(f.blockers, 'overcommitting') + '.',
       '',

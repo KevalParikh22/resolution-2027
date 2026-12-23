@@ -223,4 +223,10 @@ test('prompts.buildPrompts creates 5 tailored prompts filled with real plan deta
   assert.ok(md.includes('## AI Prompts'));
   assert.ok(md.includes('### AI Context'));
   assert.ok(md.includes('### Research Goal'));
+
+  const namedPlan = planner.generatePlan(baseAnswers({ userName: 'Keval' }));
+  assert.equal(namedPlan.meta.userName, 'Keval');
+  const namedPrompts = prompts.buildPrompts(namedPlan);
+  assert.ok(namedPrompts[0].text.includes("Keval's practical 2027 planning assistant"));
+  assert.ok(exportPlan.toMarkdown(namedPlan).startsWith("# Keval's 2027 Plan"));
 });

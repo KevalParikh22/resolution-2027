@@ -533,6 +533,7 @@
     return {
       meta: {
         year: 2027,
+        userName: cleanText(answers.userName, 40),
         theme: themeText,
         pace: pace === 'ambitious' ? 'Ambitious' : 'Steady',
         weeklyHours: hoursLabels[answers.weeklyHours] || '6–9 hrs / week',
