@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2027 Plan — Simple, Focused Resolution Planner</title>
+  <meta name="description" content="A simple, focused 2027 resolution planner with a Wheel of Life, 3–4 clear focus areas, a year timeline, and 10–12 practical priorities.">
+  <link rel="stylesheet" href="styles.css?v=7">
+  <script defer src="data/presets.js?v=7"></script>
+  <script defer src="js/charts.js?v=7"></script>
+  <script defer src="js/planner.js?v=7"></script>
+  <script defer src="js/export.js?v=7"></script>
+  <script defer src="js/storage.js?v=7"></script>
+  <script defer src="js/app.js?v=7"></script>
+</head>
+<body>
+  <div class="workspace-shell" id="workspace-shell">
+    <aside class="sidebar no-print" id="sidebar" aria-label="Planner navigation"></aside>
+    <div class="mobile-header no-print" id="mobile-header"></div>
+    <main class="workspace-main" id="app-root" tabindex="-1">
+      <noscript>
+        <div class="panel">
+          <h1>JavaScript required</h1>
+          <p>This offline 2027 workspace runs locally in your browser and requires JavaScript.</p>
+        </div>
+      </noscript>
+    </main>
+  </div>
+
+  <div class="modal-backdrop no-print" id="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title" id="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-title"></h2>
+        <button type="button" class="icon-btn" id="modal-close" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <div class="toast-region no-print" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

@@ -1,0 +1,1450 @@
+(function (root) {
+  'use strict';
+
+  var DATA = root.RP && root.RP.DATA;
+  var charts = root.RP && root.RP.charts;
+  var planner = root.RP && root.RP.planner;
+  var exportPlan = root.RP && root.RP.exportPlan;
+  var storage = root.RP && root.RP.storage;
+
+  var STEPS = [
+    { id: 'pulse', num: 1, label: 'Your Year', short: 'Year' },
+    { id: 'focus', num: 2, label: 'Pick Focus', short: 'Focus' },
+    { id: 'calibrate', num: 3, label: 'Your Goals', short: 'Goals' },
+    { id: 'reality', num: 4, label: 'Your Time', short: 'Time' }
+  ];
+
+  function infoTip(text) {
+    return el('button', {
+      type: 'button',
+      className: 'tip no-print',
+      'data-tip': text,
+      'aria-label': text,
+      text: '?'
+    });
+  }
+
+  function createDefaultRatings() {
+    var map = {};
+    for (var i = 0; i < DATA.DOMAINS.length; i++) {
+      var d = DATA.DOMAINS[i];
+      map[d.id] = { score: d.defaultScore || 6, trend: 'flat' };
+    }
+    return map;
+  }
+
+  function createDefaultDomainConfig(domain) {
+    return {
+      stageId: domain.stages[0].id,
+      presetId: domain.presets[0].id,
+      frictionId: domain.frictions[0].id,
+      targetText: ''
+    };
+  }
+
+  function createDefaultAnswers() {
+    var ratings = createDefaultRatings();
+    var recs = planner.recommendFocusDomains(ratings, 4);
+    var focusIds = recs.map(function (r) { return r.domainId; });
+    var configs = {};
+    for (var i = 0; i < DATA.DOMAINS.length; i++) {
+      configs[DATA.DOMAINS[i].id] = createDefaultDomainConfig(DATA.DOMAINS[i]);
+    }
+    return {
+      year2025Rating: 3,
+      year2026Rating: 3,
+      domainRatings: ratings,
+      focusDomainIds: focusIds,
+      anchorDomainId: focusIds[0],
+      domainConfigs: configs,
+      weeklyHours: '6-9',
+      pace: 'steady',
+      targetCount: planner.defaultTargetCount(focusIds.length),
+      targetManuallySet: false,
+      theme: 'build-compound',
+      customTheme: '',
+      strengths: [],
+      blockers: [],
+      haveNote: '',
+      horizonNote: ''
+    };
+  }
+
+  var state = {
+    view: 'step', // 'step' | 'dashboard'
+    stepId: 'pulse',
+    maxStepIndex: 0,
+    activeCalibrateId: null,
+    activePlaybookId: null,
+    tierFilter: 'ALL',
+    domainFilter: 'ALL',
+    answers: createDefaultAnswers(),
+    plan: null,
+    editingItemId: null,
+    editingText: '',
+    errors: []
+  };
+
+  var refs = {
+    sidebar: null,
+    mobileHeader: null,
+    root: null,
+    modalBackdrop: null,
+    modalTitle: null,
+    modalBody: null,
+    modalFooter: null,
+    modalClose: null,
+    toastRegion: null
+  };
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      for (var key in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+        var val = attrs[key];
+        if (val === undefined || val === null || val === false) continue;
+        if (key === 'className') node.className = val;
+        else if (key === 'text') node.textContent = String(val);
+        else if (key === 'checked' || key === 'disabled' || key === 'hidden' || key === 'selected') {
+          node[key] = Boolean(val);
+        } else if (key.indexOf('on') === 0 && typeof val === 'function') {
+          node.addEventListener(key.slice(2).toLowerCase(), val);
+        } else {
+          node.setAttribute(key, String(val));
+        }
+      }
+    }
+    if (children !== undefined && children !== null) {
+      if (!Array.isArray(children)) children = [children];
+      for (var i = 0; i < children.length; i++) {
+        var child = children[i];
+        if (child === undefined || child === null || child === false) continue;
+        if (typeof child === 'string' || typeof child === 'number') {
+          node.appendChild(document.createTextNode(String(child)));
+        } else {
+          node.appendChild(child);
+        }
+      }
+    }
+    return node;
+  }
+
+  function stepIndexOf(id) {
+    for (var i = 0; i < STEPS.length; i++) {
+      if (STEPS[i].id === id) return i;
+    }
+    return 0;
+  }
+
+  function getDomain(id) {
+    for (var i = 0; i < DATA.DOMAINS.length; i++) {
+      if (DATA.DOMAINS[i].id === id) return DATA.DOMAINS[i];
+    }
+    return null;
+  }
+
+  function ensureDomainConfig(domainId) {
+    if (!state.answers.domainConfigs[domainId]) {
+      var d = getDomain(domainId);
+      if (d) state.answers.domainConfigs[domainId] = createDefaultDomainConfig(d);
+    }
+    return state.answers.domainConfigs[domainId];
+  }
+
+  function showToast(msg) {
+    if (!refs.toastRegion) return;
+    var node = el('div', { className: 'toast', text: msg });
+    refs.toastRegion.appendChild(node);
+    setTimeout(function () {
+      if (node.parentNode) node.parentNode.removeChild(node);
+    }, 2400);
+  }
+
+  function openModal(title, bodyNodes, footerNodes) {
+    refs.modalTitle.textContent = title;
+    refs.modalBody.innerHTML = '';
+    refs.modalFooter.innerHTML = '';
+    bodyNodes.forEach(function (n) { refs.modalBody.appendChild(n); });
+    footerNodes.forEach(function (n) { refs.modalFooter.appendChild(n); });
+    refs.modalBackdrop.hidden = false;
+    refs.modalClose.focus();
+  }
+
+  function closeModal() {
+    refs.modalBackdrop.hidden = true;
+  }
+
+  function persist() {
+    storage.saveState({
+      view: state.view,
+      stepId: state.stepId,
+      maxStepIndex: state.maxStepIndex,
+      answers: state.answers,
+      plan: state.plan
+    });
+  }
+
+  function resetAll() {
+    openModal(
+      'Start over?',
+      [el('p', { text: 'This clears your current ratings, goals, and 2027 plan from this browser.' })],
+      [
+        el('button', { type: 'button', className: 'btn', text: 'Cancel', onClick: closeModal }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-danger',
+          text: 'Clear & Reset',
+          onClick: function () {
+            closeModal();
+            storage.clearState();
+            state.answers = createDefaultAnswers();
+            state.plan = null;
+            state.view = 'step';
+            state.stepId = 'pulse';
+            state.maxStepIndex = 0;
+            state.activeCalibrateId = null;
+            state.activePlaybookId = null;
+            state.tierFilter = 'ALL';
+            state.domainFilter = 'ALL';
+            state.editingItemId = null;
+            state.errors = [];
+            persist();
+            render();
+            window.scrollTo({ top: 0, behavior: 'auto' });
+            showToast('Workspace reset.');
+          }
+        })
+      ]
+    );
+  }
+
+  function goToStep(stepId) {
+    var idx = stepIndexOf(stepId);
+    state.view = 'step';
+    state.stepId = STEPS[idx].id;
+    if (idx > state.maxStepIndex) state.maxStepIndex = idx;
+    state.errors = [];
+    persist();
+    render();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function buildDashboardAndShow() {
+    var check = planner.validateAnswers(state.answers);
+    if (!check.valid) {
+      state.errors = check.byStep[2].concat(check.byStep[3], check.byStep[4]);
+      render();
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
+    state.plan = planner.generatePlan(state.answers);
+    state.activePlaybookId = state.plan.playbooks[0] ? state.plan.playbooks[0].domainId : null;
+    state.tierFilter = 'ALL';
+    state.domainFilter = 'ALL';
+    state.view = 'dashboard';
+    state.editingItemId = null;
+    state.errors = [];
+    persist();
+    render();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    showToast('Your 2027 plan is ready (' + state.plan.items.length + ' priorities).');
+  }
+
+  function toggleValue(arr, value, maxCount) {
+    var idx = arr.indexOf(value);
+    if (idx !== -1) {
+      arr.splice(idx, 1);
+      return true;
+    }
+    if (maxCount && arr.length >= maxCount) {
+      showToast('Pick up to ' + maxCount + ' so focus stays sharp.');
+      return false;
+    }
+    arr.push(value);
+    return true;
+  }
+
+  function renderSidebarAndMobile() {
+    var curIdx = state.view === 'dashboard' ? STEPS.length : stepIndexOf(state.stepId);
+
+    // Desktop Sidebar
+    refs.sidebar.innerHTML = '';
+    refs.sidebar.appendChild(el('button', {
+      type: 'button',
+      className: 'brand-btn',
+      onClick: function () { goToStep('pulse'); }
+    }, [
+      el('span', { className: 'brand-mark', text: '27' }),
+      el('span', { className: 'brand-copy' }, [
+        el('strong', { text: '2027 Plan' }),
+        el('span', { text: 'Simple resolution guide' })
+      ])
+    ]));
+
+    var navItems = STEPS.map(function (st, idx) {
+      var isActive = state.view === 'step' && state.stepId === st.id;
+      var isDone = idx < curIdx;
+      var enabled = idx <= Math.max(state.maxStepIndex, state.plan ? 3 : 0);
+      return el('button', {
+        type: 'button',
+        className: 'sb-nav-item' + (isActive ? ' is-active' : (isDone ? ' is-done' : '')),
+        disabled: !enabled,
+        onClick: function () { if (enabled) goToStep(st.id); }
+      }, [
+        el('span', { className: 'sb-step-dot', text: isDone && !isActive ? '✓' : st.num }),
+        st.label
+      ]);
+    });
+
+    navItems.push(el('button', {
+      type: 'button',
+      className: 'sb-nav-item' + (state.view === 'dashboard' ? ' is-active' : ''),
+      disabled: !state.plan,
+      onClick: function () {
+        if (state.plan) {
+          state.view = 'dashboard';
+          persist();
+          render();
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+      }
+    }, [
+      el('span', { className: 'sb-step-dot', text: '★' }),
+      'Your 2027 Plan'
+    ]));
+
+    refs.sidebar.appendChild(el('div', {}, [
+      el('div', { className: 'sb-section-label', text: 'Steps' }),
+      el('nav', { className: 'sb-nav' }, navItems)
+    ]));
+
+    // Live selected domains snapshot
+    var focusIds = state.answers.focusDomainIds || [];
+    if (focusIds.length) {
+      refs.sidebar.appendChild(el('div', {}, [
+        el('div', { className: 'sb-section-label', text: 'Selected Focus (' + focusIds.length + '/4)' }),
+        el('div', { className: 'sb-focus-list' }, focusIds.map(function (id) {
+          var d = getDomain(id);
+          var r = state.answers.domainRatings[id] || { score: 6 };
+          var isAnchor = state.answers.anchorDomainId === id;
+          return el('div', { className: 'sb-focus-pill' }, [
+            el('strong', { text: (isAnchor ? '★ ' : '') + (d ? d.shortLabel : id) }),
+            el('span', { className: 'sb-focus-score tabular', text: r.score + '/10' })
+          ]);
+        }))
+      ]));
+    }
+
+    var footerBtns = [];
+    if (state.plan && state.view === 'dashboard') {
+      footerBtns.push(el('button', {
+        type: 'button',
+        className: 'btn btn-primary btn-sm btn-full',
+        text: 'Print / Save PDF',
+        onClick: function () { window.print(); }
+      }));
+      footerBtns.push(el('button', {
+        type: 'button',
+        className: 'btn btn-sm btn-full',
+        text: 'Download Markdown',
+        onClick: function () {
+          exportPlan.downloadMarkdown(state.plan);
+          showToast('Downloaded 2027-strategy-dashboard.md');
+        }
+      }));
+    }
+    footerBtns.push(el('button', {
+      type: 'button',
+      className: 'btn btn-ghost btn-sm btn-full',
+      text: 'Reset Workspace',
+      onClick: resetAll
+    }));
+    refs.sidebar.appendChild(el('div', { className: 'sb-footer' }, footerBtns));
+
+    // Mobile Header
+    refs.mobileHeader.innerHTML = '';
+    refs.mobileHeader.appendChild(el('div', { className: 'mh-top' }, [
+      el('button', {
+        type: 'button',
+        className: 'brand-btn',
+        style: 'width:auto;',
+        onClick: function () { goToStep('pulse'); }
+      }, [
+        el('span', { className: 'brand-mark', text: '27' }),
+        el('strong', { style: 'font-size:0.9rem;', text: '2027 Plan' })
+      ]),
+      el('button', { type: 'button', className: 'btn btn-ghost btn-sm', text: 'Reset', onClick: resetAll })
+    ]));
+    var mhPills = STEPS.map(function (st, idx) {
+      var active = state.view === 'step' && state.stepId === st.id;
+      var enabled = idx <= Math.max(state.maxStepIndex, state.plan ? 3 : 0);
+      return el('button', {
+        type: 'button',
+        className: 'mh-pill' + (active ? ' is-active' : ''),
+        disabled: !enabled,
+        text: st.num + '. ' + st.short,
+        onClick: function () { if (enabled) goToStep(st.id); }
+      });
+    });
+    if (state.plan) {
+      mhPills.push(el('button', {
+        type: 'button',
+        className: 'mh-pill' + (state.view === 'dashboard' ? ' is-active' : ''),
+        text: 'Plan',
+        onClick: function () {
+          state.view = 'dashboard';
+          persist();
+          render();
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+      }));
+    }
+    refs.mobileHeader.appendChild(el('div', { className: 'mh-steps' }, mhPills));
+  }
+
+  function renderErrors() {
+    if (!state.errors || !state.errors.length) return null;
+    return el('div', { className: 'alert alert-error', role: 'alert', text: state.errors.join(' ') });
+  }
+
+  /* ---- Step 1: Life Pulse + Live SVG Wheel of Life ---- */
+  function renderPulseStep() {
+    var radarContainer = el('div', { className: 'radar-wrap' });
+    var avgNode = el('strong', { className: 'tabular' });
+
+    function refreshLiveRadar() {
+      var stats = planner.computeBalanceStats(state.answers.domainRatings, state.answers.focusDomainIds);
+      radarContainer.innerHTML = '';
+      radarContainer.appendChild(charts.renderWheelOfLife(DATA.DOMAINS, stats.currentScores, null, { size: 340, radius: 96, labelOffset: 28 }));
+      avgNode.textContent = stats.currentAvg + ' / 10';
+    }
+    refreshLiveRadar();
+
+    var rows = DATA.DOMAINS.map(function (domain) {
+      var r = state.answers.domainRatings[domain.id] || { score: domain.defaultScore, trend: 'flat' };
+      var valBadge = el('span', { className: 'slider-val tabular', text: r.score });
+      var slider = el('input', {
+        type: 'range',
+        min: '1',
+        max: '10',
+        step: '1',
+        value: String(r.score),
+        className: 'range-input',
+        'aria-label': domain.label + ' score out of 10',
+        onInput: function (ev) {
+          var v = Number(ev.target.value);
+          state.answers.domainRatings[domain.id].score = v;
+          valBadge.textContent = String(v);
+          refreshLiveRadar();
+          persist();
+        }
+      });
+
+      var trendBtns = DATA.TRENDS.map(function (t) {
+        return el('button', {
+          type: 'button',
+          className: 'trend-btn is-' + t.id + (r.trend === t.id ? ' is-active' : ''),
+          title: t.label,
+          'aria-label': domain.label + ' ' + t.label,
+          text: t.symbol,
+          onClick: function () {
+            state.answers.domainRatings[domain.id].trend = t.id;
+            persist();
+            render();
+          }
+        });
+      });
+
+      return el('div', { className: 'slider-row' }, [
+        el('div', { className: 'slider-name' }, [
+          el('strong', { text: domain.shortLabel + (domain.optional ? ' (opt)' : '') }),
+          el('span', { text: domain.label })
+        ]),
+        slider,
+        valBadge,
+        el('div', { className: 'trend-pills', role: 'group', 'aria-label': domain.label + ' 2026 trend' }, trendBtns)
+      ]);
+    });
+
+    return el('div', {}, [
+      el('div', { className: 'page-header' }, [
+        el('div', {}, [
+          el('h1', {}, ['How was your 2026?', infoTip('Rate each area from 1 to 10 and tap ↓ (went down), → (same), or ↑ (improved).')]),
+          el('p', { text: 'Start with an honest snapshot so your biggest opportunities stand out.' })
+        ])
+      ]),
+      el('div', { className: 'pulse-grid' }, [
+        el('section', { className: 'panel' }, [
+          el('div', { className: 'year-pulse-bar' }, [
+            el('div', { className: 'year-pair' }, [
+              el('div', { className: 'year-group' }, [
+                el('label', { text: '2025' }),
+                el('div', { className: 'mini-scale' }, [1, 2, 3, 4, 5].map(function (n) {
+                  return el('button', {
+                    type: 'button',
+                    className: 'mini-scale-btn' + (state.answers.year2025Rating === n ? ' is-active' : ''),
+                    text: n,
+                    onClick: function () {
+                      state.answers.year2025Rating = n;
+                      persist();
+                      render();
+                    }
+                  });
+                }))
+              ]),
+              el('div', { className: 'year-group' }, [
+                el('label', { text: '2026' }),
+                el('div', { className: 'mini-scale' }, [1, 2, 3, 4, 5].map(function (n) {
+                  return el('button', {
+                    type: 'button',
+                    className: 'mini-scale-btn' + (state.answers.year2026Rating === n ? ' is-active' : ''),
+                    text: n,
+                    onClick: function () {
+                      state.answers.year2026Rating = n;
+                      persist();
+                      render();
+                    }
+                  });
+                }))
+              ])
+            ]),
+            el('span', { className: 'badge badge-accent tabular', text: planner.formatTrendLabel(state.answers.year2025Rating, state.answers.year2026Rating) })
+          ]),
+          el('div', { className: 'slider-list' }, rows)
+        ]),
+        el('aside', { className: 'panel radar-sticky' }, [
+          el('div', { className: 'section-top', style: 'margin-bottom:6px;' }, [
+            el('h2', { text: 'Wheel of Life' }),
+            avgNode
+          ]),
+          radarContainer
+        ])
+      ]),
+      el('div', { className: 'step-footer' }, [
+        el('span', { style: 'font-size:0.82rem; color:var(--ink-muted);', text: 'Next: pick 3 or 4 areas to focus on' }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-primary',
+          text: 'Next: Pick Focus →',
+          onClick: function () { goToStep('focus'); }
+        })
+      ])
+    ]);
+  }
+
+  /* ---- Step 2: Focus 3–4 Domains ---- */
+  function renderFocusStep() {
+    var recs = planner.recommendFocusDomains(state.answers.domainRatings, 4);
+    var recIds = recs.map(function (r) { return r.domainId; });
+    var recMap = {};
+    recs.forEach(function (r) { recMap[r.domainId] = r; });
+
+    var focusIds = state.answers.focusDomainIds;
+    var cards = DATA.DOMAINS.map(function (domain) {
+      var rating = state.answers.domainRatings[domain.id] || { score: domain.defaultScore, trend: 'flat' };
+      var isSelected = focusIds.indexOf(domain.id) !== -1;
+      var isRec = recIds.indexOf(domain.id) !== -1;
+      var isAnchor = state.answers.anchorDomainId === domain.id;
+
+      var trendText = rating.trend === 'slipped' ? '↓ Slipped' : (rating.trend === 'improved' ? '↑ Up' : '→ Flat');
+
+      return el('article', {
+        className: 'focus-card' + (isSelected ? ' is-selected' : '') + (isRec ? ' is-recommended' : '')
+      }, [
+        el('div', { className: 'focus-card-top' }, [
+          el('div', {}, [
+            el('div', { style: 'display:flex; align-items:center; gap:6px; margin-bottom:4px;' }, [
+              el('span', { className: 'tag-code', text: domain.tag }),
+              isRec ? el('span', { className: 'badge badge-accent', text: 'Recommended' }) : null
+            ]),
+            el('div', { className: 'focus-card-title', text: domain.label + (domain.optional ? ' (Optional)' : '') })
+          ]),
+          el('span', { className: 'badge badge-muted tabular', text: rating.score + '/10' })
+        ]),
+        el('p', { className: 'focus-card-desc', text: recMap[domain.id] ? recMap[domain.id].reason : domain.description }),
+        el('div', { className: 'focus-card-meta' }, [
+          el('span', { className: 'badge ' + (rating.trend === 'slipped' ? 'badge-P1' : 'badge-muted'), text: trendText })
+        ]),
+        el('div', { className: 'focus-card-actions' }, [
+          el('button', {
+            type: 'button',
+            className: 'btn btn-sm ' + (isSelected ? 'btn-primary' : ''),
+            text: isSelected ? 'Selected ✓' : 'Select',
+            onClick: function () {
+              if (isSelected) {
+                state.answers.focusDomainIds = focusIds.filter(function (x) { return x !== domain.id; });
+                if (state.answers.anchorDomainId === domain.id) {
+                  state.answers.anchorDomainId = state.answers.focusDomainIds[0] || null;
+                }
+              } else {
+                if (focusIds.length >= 4) {
+                  showToast('Maximum 4 focus domains. Deselect one first to swap.');
+                  return;
+                }
+                state.answers.focusDomainIds.push(domain.id);
+                ensureDomainConfig(domain.id);
+                if (!state.answers.anchorDomainId) state.answers.anchorDomainId = domain.id;
+              }
+              if (!state.answers.targetManuallySet) {
+                state.answers.targetCount = planner.defaultTargetCount(state.answers.focusDomainIds.length);
+              }
+              state.errors = [];
+              persist();
+              render();
+            }
+          }),
+          isSelected
+            ? el('button', {
+                type: 'button',
+                className: 'anchor-btn' + (isAnchor ? ' is-anchor' : ''),
+                text: isAnchor ? '★ #1 Focus' : 'Set #1',
+                onClick: function () {
+                  state.answers.anchorDomainId = domain.id;
+                  persist();
+                  render();
+                }
+              })
+            : null
+        ])
+      ]);
+    });
+
+    return el('div', {}, [
+      el('div', { className: 'page-header' }, [
+        el('div', {}, [
+          el('h1', {}, ['Pick 3 or 4 areas to focus on', infoTip('Areas with lower scores or a drop in 2026 are highlighted as strong starting picks.')]),
+          el('p', { text: 'A few clear priorities beat trying to fix everything at once.' })
+        ]),
+        el('span', { className: 'badge badge-accent tabular', text: focusIds.length + ' / 4 picked' })
+      ]),
+      el('div', { className: 'alert alert-info' }, [
+        el('span', {}, [
+          el('strong', { text: 'Suggested picks: ' }),
+          recs.map(function (r) { return r.label; }).join(', ')
+        ]),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-primary btn-sm',
+          text: 'Use Suggested 4',
+          onClick: function () {
+            state.answers.focusDomainIds = recIds.slice();
+            state.answers.anchorDomainId = recIds[0];
+            recIds.forEach(ensureDomainConfig);
+            if (!state.answers.targetManuallySet) {
+              state.answers.targetCount = planner.defaultTargetCount(recIds.length);
+            }
+            state.errors = [];
+            persist();
+            render();
+            showToast('Selected the 4 suggested areas.');
+          }
+        })
+      ]),
+      renderErrors(),
+      el('div', { className: 'focus-grid' }, cards),
+      el('div', { className: 'step-footer' }, [
+        el('button', { type: 'button', className: 'btn', text: '← Back', onClick: function () { goToStep('pulse'); } }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-primary',
+          text: 'Next: Shape Goals →',
+          onClick: function () {
+            var check = planner.validateAnswers(state.answers);
+            if (check.byStep[2].length) {
+              state.errors = check.byStep[2];
+              render();
+              return;
+            }
+            state.activeCalibrateId = state.answers.focusDomainIds[0];
+            goToStep('calibrate');
+          }
+        })
+      ])
+    ]);
+  }
+
+  /* ---- Step 3: Domain-Specific Playbook Setup ---- */
+  function renderCalibrateStep() {
+    var focusIds = state.answers.focusDomainIds;
+    if (!focusIds.length) {
+      goToStep('focus');
+      return renderFocusStep();
+    }
+    if (focusIds.indexOf(state.activeCalibrateId) === -1) {
+      state.activeCalibrateId = focusIds[0];
+    }
+
+    var domainId = state.activeCalibrateId;
+    var domain = getDomain(domainId);
+    var cfg = ensureDomainConfig(domainId);
+    var activeFriction = domain.frictions.filter(function (f) { return f.id === cfg.frictionId; })[0] || domain.frictions[0];
+    var activePreset = domain.presets.filter(function (p) { return p.id === cfg.presetId; })[0];
+
+    var tabs = focusIds.map(function (id) {
+      var d = getDomain(id);
+      var isAnchor = state.answers.anchorDomainId === id;
+      return el('button', {
+        type: 'button',
+        className: 'tab-btn' + (id === domainId ? ' is-active' : ''),
+        text: (isAnchor ? '★ ' : '') + (d ? d.shortLabel : id),
+        onClick: function () {
+          state.activeCalibrateId = id;
+          persist();
+          render();
+        }
+      });
+    });
+
+    var stageRadios = domain.stages.map(function (st) {
+      var checked = cfg.stageId === st.id;
+      return el('label', { className: 'choice-row' + (checked ? ' is-selected' : '') }, [
+        el('input', {
+          type: 'radio',
+          name: 'stage-' + domain.id,
+          className: 'choice-input',
+          checked: checked,
+          onChange: function () {
+            cfg.stageId = st.id;
+            persist();
+            render();
+          }
+        }),
+        el('span', { className: 'choice-box choice-radio' }),
+        el('span', { className: 'choice-copy' }, [
+          el('strong', { text: st.label }),
+          el('span', { text: st.hint })
+        ])
+      ]);
+    });
+
+    var presetRadios = domain.presets.map(function (pr) {
+      var checked = cfg.presetId === pr.id;
+      return el('label', { className: 'choice-row' + (checked ? ' is-selected' : '') }, [
+        el('input', {
+          type: 'radio',
+          name: 'preset-' + domain.id,
+          className: 'choice-input',
+          checked: checked,
+          onChange: function () {
+            cfg.presetId = pr.id;
+            state.errors = [];
+            persist();
+            render();
+          }
+        }),
+        el('span', { className: 'choice-box choice-radio' }),
+        el('span', { className: 'choice-copy' }, [
+          el('strong', { text: pr.label }),
+          el('span', { text: pr.summary })
+        ])
+      ]);
+    });
+
+    presetRadios.push(el('label', { className: 'choice-row' + (cfg.presetId === 'custom' ? ' is-selected' : '') }, [
+      el('input', {
+        type: 'radio',
+        name: 'preset-' + domain.id,
+        className: 'choice-input',
+        checked: cfg.presetId === 'custom',
+        onChange: function () {
+          cfg.presetId = 'custom';
+          state.errors = [];
+          persist();
+          render();
+        }
+      }),
+      el('span', { className: 'choice-box choice-radio' }),
+      el('span', { className: 'choice-copy' }, [
+        el('strong', { text: 'Custom goal for ' + domain.shortLabel }),
+        el('span', { text: 'Type your exact concrete target below.' })
+      ])
+    ]));
+
+    var frictionRadios = domain.frictions.map(function (fr) {
+      var checked = cfg.frictionId === fr.id;
+      return el('label', { className: 'choice-row' + (checked ? ' is-selected' : '') }, [
+        el('input', {
+          type: 'radio',
+          name: 'friction-' + domain.id,
+          className: 'choice-input',
+          checked: checked,
+          onChange: function () {
+            cfg.frictionId = fr.id;
+            persist();
+            render();
+          }
+        }),
+        el('span', { className: 'choice-box choice-radio' }),
+        el('span', { className: 'choice-copy' }, [
+          el('strong', { text: fr.label })
+        ])
+      ]);
+    });
+
+    var domainIdx = focusIds.indexOf(domainId);
+    var hasNextDomain = domainIdx < focusIds.length - 1;
+
+    return el('div', {}, [
+      el('div', { className: 'page-header' }, [
+        el('div', {}, [
+          el('h1', {}, ['Shape each goal', infoTip('Switch tabs above to set one clear goal and main obstacle for each chosen area.')]),
+          el('p', { text: 'Be specific about where you are starting from and what you want to finish.' })
+        ])
+      ]),
+      el('div', { className: 'domain-tabs', role: 'tablist' }, tabs),
+      renderErrors(),
+      el('section', { className: 'panel' }, [
+        el('div', { className: 'calibrate-grid' }, [
+          el('div', { className: 'field-block' }, [
+            el('span', { className: 'field-title', text: '1. Where are you today?' }),
+            el('div', { className: 'choice-list' }, stageRadios)
+          ]),
+          el('div', { className: 'field-block' }, [
+            el('span', { className: 'field-title', text: '2. Main goal for 2027' }),
+            el('div', { className: 'choice-list' }, presetRadios)
+          ])
+        ]),
+        el('div', { className: 'field-block', style: 'margin-top:18px; padding-top:16px; border-top:1px solid var(--border);' }, [
+          el('span', { className: 'field-title' }, ['3. Specific target (optional)', infoTip('Adding a number or date makes your final plan concrete — for example: "Save ₹2L by October".')]),
+          el('input', {
+            type: 'text',
+            className: 'text-input',
+            maxlength: '90',
+            placeholder: activePreset ? activePreset.targetPlaceholder : 'e.g. Clear specific milestone by Q3',
+            value: cfg.targetText || '',
+            'aria-label': domain.label + ' concrete target',
+            onInput: function (ev) {
+              cfg.targetText = ev.target.value;
+              persist();
+            }
+          })
+        ]),
+        el('div', { className: 'field-block', style: 'margin-top:18px; padding-top:16px; border-top:1px solid var(--border);' }, [
+          el('span', { className: 'field-title', text: '4. What usually gets in the way?' }),
+          el('div', { className: 'choice-grid-2' }, frictionRadios),
+          el('div', { className: 'preview-strip' }, [
+            el('strong', { text: 'Stop doing: ' }),
+            activeFriction.stopDoing,
+            ' — ',
+            el('strong', { text: 'Instead: ' }),
+            activeFriction.tacticalFix
+          ])
+        ])
+      ]),
+      el('div', { className: 'step-footer' }, [
+        el('button', { type: 'button', className: 'btn', text: '← Back', onClick: function () { goToStep('focus'); } }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-primary',
+          text: hasNextDomain ? 'Next: ' + getDomain(focusIds[domainIdx + 1]).shortLabel + ' →' : 'Next: Your Time →',
+          onClick: function () {
+            if (cfg.presetId === 'custom' && !planner.cleanText(cfg.targetText, 90)) {
+              state.errors = ['Enter a short concrete target for your custom ' + domain.label + ' focus.'];
+              render();
+              return;
+            }
+            if (hasNextDomain) {
+              state.activeCalibrateId = focusIds[domainIdx + 1];
+              state.errors = [];
+              persist();
+              render();
+              window.scrollTo({ top: 0, behavior: 'auto' });
+            } else {
+              goToStep('reality');
+            }
+          }
+        })
+      ])
+    ]);
+  }
+
+  /* ---- Step 4: Reality & Edge (Single Crisp Screen) ---- */
+  function renderRealityStep() {
+    var strengthChecks = DATA.STRENGTHS.map(function (s) {
+      var checked = state.answers.strengths.indexOf(s.id) !== -1;
+      return el('label', { className: 'choice-row' + (checked ? ' is-selected' : ''), style: 'padding:8px 11px;' }, [
+        el('input', {
+          type: 'checkbox',
+          className: 'choice-input',
+          checked: checked,
+          onChange: function () {
+            toggleValue(state.answers.strengths, s.id, 4);
+            persist();
+            render();
+          }
+        }),
+        el('span', { className: 'choice-box choice-checkbox' }),
+        el('span', { className: 'choice-copy' }, [el('strong', { text: s.label })])
+      ]);
+    });
+
+    var blockerChecks = DATA.OVERALL_BLOCKERS.map(function (b) {
+      var checked = state.answers.blockers.indexOf(b.id) !== -1;
+      return el('label', { className: 'choice-row' + (checked ? ' is-selected' : ''), style: 'padding:8px 11px;' }, [
+        el('input', {
+          type: 'checkbox',
+          className: 'choice-input',
+          checked: checked,
+          onChange: function () {
+            toggleValue(state.answers.blockers, b.id, 2);
+            persist();
+            render();
+          }
+        }),
+        el('span', { className: 'choice-box choice-checkbox' }),
+        el('span', { className: 'choice-copy' }, [el('strong', { text: b.label })])
+      ]);
+    });
+
+    var themeBtns = DATA.THEMES_2027.map(function (t) {
+      return el('button', {
+        type: 'button',
+        className: 'seg-btn' + (state.answers.theme === t.id && !state.answers.customTheme ? ' is-active' : ''),
+        text: t.label,
+        onClick: function () {
+          state.answers.theme = t.id;
+          state.answers.customTheme = '';
+          persist();
+          render();
+        }
+      });
+    });
+
+    return el('div', {}, [
+      el('div', { className: 'page-header' }, [
+        el('div', {}, [
+          el('h1', { text: 'Set your pace for 2027' }),
+          el('p', { text: 'Keep your plan realistic for the time and energy you actually have.' })
+        ])
+      ]),
+      renderErrors(),
+      el('section', { className: 'panel' }, [
+        el('div', { className: 'calibrate-grid' }, [
+          el('div', { className: 'field-block' }, [
+            el('span', { className: 'field-title', text: 'Weekly time available' }),
+            el('div', { className: 'segmented' }, DATA.WEEKLY_HOURS.map(function (h) {
+              return el('button', {
+                type: 'button',
+                className: 'seg-btn' + (state.answers.weeklyHours === h.id ? ' is-active' : ''),
+                text: h.label,
+                onClick: function () { state.answers.weeklyHours = h.id; persist(); render(); }
+              });
+            })),
+            el('span', { className: 'field-title', style: 'margin-top:10px;', text: 'Pace & number of points' }),
+            el('div', { style: 'display:flex; flex-wrap:wrap; gap:10px; align-items:center;' }, [
+              el('div', { className: 'segmented' }, [
+                el('button', {
+                  type: 'button',
+                  className: 'seg-btn' + (state.answers.pace === 'steady' ? ' is-active' : ''),
+                  text: 'Steady',
+                  onClick: function () { state.answers.pace = 'steady'; persist(); render(); }
+                }),
+                el('button', {
+                  type: 'button',
+                  className: 'seg-btn' + (state.answers.pace === 'ambitious' ? ' is-active' : ''),
+                  text: 'Ambitious',
+                  onClick: function () { state.answers.pace = 'ambitious'; persist(); render(); }
+                })
+              ]),
+              el('div', { className: 'segmented' }, [10, 11, 12].map(function (cnt) {
+                return el('button', {
+                  type: 'button',
+                  className: 'seg-btn tabular' + (state.answers.targetCount === cnt ? ' is-active' : ''),
+                  text: cnt + ' pts',
+                  onClick: function () {
+                    state.answers.targetCount = cnt;
+                    state.answers.targetManuallySet = true;
+                    persist();
+                    render();
+                  }
+                });
+              }))
+            ]),
+            el('span', { className: 'field-title', style: 'margin-top:10px;', text: '2027 Theme' }),
+            el('div', { className: 'segmented' }, themeBtns),
+            el('span', { className: 'field-title', style: 'margin-top:10px;', text: 'What you already have (optional)' }),
+            el('input', {
+              type: 'text',
+              className: 'text-input',
+              maxlength: '160',
+              placeholder: 'e.g. Steady salary, supportive partner, home gym',
+              value: state.answers.haveNote || '',
+              onInput: function (ev) { state.answers.haveNote = ev.target.value; persist(); }
+            }),
+            el('span', { className: 'field-title', style: 'margin-top:8px;', text: 'Where you want to be by 2029 (optional)' }),
+            el('input', {
+              type: 'text',
+              className: 'text-input',
+              maxlength: '160',
+              placeholder: 'e.g. Debt-free, energetic, taking 2 real trips/yr',
+              value: state.answers.horizonNote || '',
+              onInput: function (ev) { state.answers.horizonNote = ev.target.value; persist(); }
+            })
+          ]),
+          el('div', { className: 'field-block' }, [
+            el('span', { className: 'field-title', text: 'Your top strengths (up to 4)' }),
+            el('div', { className: 'choice-grid-2' }, strengthChecks),
+            el('span', { className: 'field-title', style: 'margin-top:12px;' }, ['What usually slows you down? (up to 2)', infoTip('Adds simple habits to stop the same problems from repeating in 2027.')]),
+            el('div', { className: 'choice-list' }, blockerChecks)
+          ])
+        ])
+      ]),
+      el('div', { className: 'step-footer' }, [
+        el('button', { type: 'button', className: 'btn', text: '← Back', onClick: function () { goToStep('calibrate'); } }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-dark',
+          text: 'Create My 2027 Plan →',
+          onClick: buildDashboardAndShow
+        })
+      ])
+    ]);
+  }
+
+  /* ---- Result View: Modern 2027 Command Dashboard ---- */
+  function moveItem(itemId, delta) {
+    if (!state.plan) return;
+    var items = state.plan.items.slice();
+    var idx = -1;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].id === itemId) { idx = i; break; }
+    }
+    var nextIdx = idx + delta;
+    if (idx === -1 || nextIdx < 0 || nextIdx >= items.length) return;
+    var tmp = items[idx];
+    items[idx] = items[nextIdx];
+    items[nextIdx] = tmp;
+    state.plan.items = planner.recomputeTiers(items);
+    state.plan.tierCounts = planner.computeTierCounts(state.plan.items);
+    state.plan.roadmap = planner.buildRoadmap(state.plan.items);
+    persist();
+    render();
+  }
+
+  function renderDashboard() {
+    var plan = state.plan;
+    if (!plan) {
+      goToStep('pulse');
+      return renderPulseStep();
+    }
+
+    if (!state.activePlaybookId || !plan.playbooks.some(function (p) { return p.domainId === state.activePlaybookId; })) {
+      state.activePlaybookId = plan.playbooks[0].domainId;
+    }
+    var activePB = plan.playbooks.filter(function (p) { return p.domainId === state.activePlaybookId; })[0] || plan.playbooks[0];
+
+    var dualRadar = charts.renderWheelOfLife(
+      DATA.DOMAINS,
+      plan.balance.currentScores,
+      plan.balance.targetScores,
+      { size: 340, radius: 96, labelOffset: 28, focusIds: plan.playbooks.map(function (p) { return p.domainId; }) }
+    );
+
+    var filteredItems = plan.items.filter(function (it) {
+      if (state.tierFilter !== 'ALL' && it.tier !== state.tierFilter) return false;
+      if (state.domainFilter !== 'ALL' && it.domainId !== state.domainFilter) return false;
+      return true;
+    });
+
+    var playbookTabs = plan.playbooks.map(function (pb) {
+      return el('button', {
+        type: 'button',
+        className: 'tab-btn' + (pb.domainId === activePB.domainId ? ' is-active' : ''),
+        text: (pb.isAnchor ? '★ ' : '') + pb.shortLabel + ' (' + pb.currentScore + '→' + pb.targetScore + ')',
+        onClick: function () {
+          state.activePlaybookId = pb.domainId;
+          render();
+        }
+      });
+    });
+
+    var roadmapCols = ['Q1', 'Q2', 'Q3', 'Q4'].map(function (qKey) {
+      var list = (plan.roadmap && plan.roadmap[qKey]) || [];
+      var qLabel = qKey === 'Q1' ? 'Jan–Mar' : (qKey === 'Q2' ? 'Apr–Jun' : (qKey === 'Q3' ? 'Jul–Sep' : 'Oct–Dec'));
+      return el('div', { className: 'roadmap-col' }, [
+        el('div', { className: 'roadmap-col-head' }, [
+          el('span', { text: qKey + ' · ' + qLabel }),
+          el('span', { className: 'badge badge-muted tabular', text: list.length })
+        ])
+      ].concat(list.length
+        ? list.map(function (rm) {
+            return el('div', { className: 'roadmap-item' }, [
+              el('div', { className: 'roadmap-item-meta' }, [
+                el('span', { className: 'tabular', text: '#' + rm.rank }),
+                el('span', { text: '· ' + rm.domainLabel })
+              ]),
+              el('div', { text: rm.headline })
+            ]);
+          })
+        : [el('p', { style: 'font-size:0.78rem; color:var(--ink-subtle);', text: 'Buffer / sustain active habits' })]
+      ));
+    });
+
+    var filterBar = el('div', { className: 'filter-bar no-print' }, [
+      el('button', {
+        type: 'button',
+        className: 'filter-pill' + (state.tierFilter === 'ALL' ? ' is-active' : ''),
+        text: 'All (' + plan.items.length + ')',
+        onClick: function () { state.tierFilter = 'ALL'; render(); }
+      }),
+      el('button', {
+        type: 'button',
+        className: 'filter-pill' + (state.tierFilter === 'P1' ? ' is-active' : ''),
+        text: 'P1 (' + plan.tierCounts.P1 + ')',
+        onClick: function () { state.tierFilter = 'P1'; render(); }
+      }),
+      el('button', {
+        type: 'button',
+        className: 'filter-pill' + (state.tierFilter === 'P2' ? ' is-active' : ''),
+        text: 'P2 (' + plan.tierCounts.P2 + ')',
+        onClick: function () { state.tierFilter = 'P2'; render(); }
+      }),
+      el('button', {
+        type: 'button',
+        className: 'filter-pill' + (state.tierFilter === 'P3' ? ' is-active' : ''),
+        text: 'P3 (' + plan.tierCounts.P3 + ')',
+        onClick: function () { state.tierFilter = 'P3'; render(); }
+      }),
+      el('span', { style: 'width:8px;' }),
+      el('button', {
+        type: 'button',
+        className: 'filter-pill' + (state.domainFilter === 'ALL' ? ' is-active' : ''),
+        text: 'All domains',
+        onClick: function () { state.domainFilter = 'ALL'; render(); }
+      })
+    ].concat(plan.playbooks.map(function (pb) {
+      return el('button', {
+        type: 'button',
+        className: 'filter-pill' + (state.domainFilter === pb.domainId ? ' is-active' : ''),
+        text: pb.shortLabel,
+        onClick: function () { state.domainFilter = pb.domainId; render(); }
+      });
+    })));
+
+    var actionCards = filteredItems.map(function (item) {
+      var fullIndex = plan.items.indexOf(item);
+      var isEditing = state.editingItemId === item.id;
+      var contentNode;
+
+      if (isEditing) {
+        var ta = el('textarea', {
+          className: 'text-area',
+          rows: '2',
+          maxlength: '160',
+          'aria-label': 'Edit action headline',
+          onInput: function (ev) { state.editingText = ev.target.value; }
+        });
+        ta.value = state.editingText;
+        contentNode = el('div', { className: 'edit-box' }, [
+          ta,
+          el('div', { style: 'display:flex; gap:6px;' }, [
+            el('button', {
+              type: 'button',
+              className: 'btn btn-primary btn-sm',
+              text: 'Save',
+              onClick: function () {
+                var clean = planner.cleanText(state.editingText, 160);
+                if (!clean) { showToast('Headline cannot be empty.'); return; }
+                item.headline = clean;
+                state.editingItemId = null;
+                state.editingText = '';
+                plan.roadmap = planner.buildRoadmap(plan.items);
+                persist();
+                render();
+                showToast('Saved edit.');
+              }
+            }),
+            el('button', {
+              type: 'button',
+              className: 'btn btn-sm',
+              text: 'Cancel',
+              onClick: function () { state.editingItemId = null; render(); }
+            })
+          ])
+        ]);
+      } else {
+        contentNode = el('div', {}, [
+          el('div', { className: 'action-headline', text: item.headline }),
+          el('div', { className: 'action-sub' }, [
+            el('span', { className: 'action-metric', text: 'Goal: ' + item.metric }),
+            el('span', { text: '· ' + item.whyItFits })
+          ])
+        ]);
+      }
+
+      return el('article', { className: 'action-card tier-' + item.tier }, [
+        el('div', { className: 'action-body' }, [
+          el('div', { className: 'action-meta' }, [
+            el('span', { className: 'action-rank tabular', text: '#' + item.rank }),
+            el('span', { className: 'badge badge-' + item.tier, text: item.tier + ' ' + item.tierLabel }),
+            el('span', { className: 'badge badge-muted', text: item.domainLabel }),
+            el('span', { className: 'badge badge-Q', text: item.quarter }),
+            el('span', { style: 'font-size:0.74rem; color:var(--ink-muted);', text: item.cadence })
+          ]),
+          contentNode
+        ]),
+        el('div', { className: 'action-controls no-print' }, [
+          el('button', {
+            type: 'button',
+            className: 'icon-btn',
+            disabled: fullIndex <= 0,
+            'aria-label': 'Move up',
+            text: '↑',
+            onClick: function () { moveItem(item.id, -1); }
+          }),
+          el('button', {
+            type: 'button',
+            className: 'icon-btn',
+            disabled: fullIndex >= plan.items.length - 1,
+            'aria-label': 'Move down',
+            text: '↓',
+            onClick: function () { moveItem(item.id, 1); }
+          }),
+          el('button', {
+            type: 'button',
+            className: 'icon-btn',
+            text: 'Edit',
+            onClick: function () {
+              state.editingItemId = item.id;
+              state.editingText = item.headline;
+              render();
+            }
+          })
+        ])
+      ]);
+    });
+
+    return el('div', {}, [
+      el('div', { className: 'print-only-header' }, [
+        el('div', { className: 'print-title', text: '2027 Strategy Dashboard — ' + plan.meta.theme }),
+        el('p', { text: 'Life Balance: ' + plan.balance.currentAvg + ' → ' + plan.balance.targetAvg + '/10 · ' + plan.meta.focusCount + ' Focus Domains · ' + plan.items.length + ' Actions · ' + plan.meta.generatedAt })
+      ]),
+      el('div', { className: 'page-header' }, [
+        el('div', {}, [
+          el('h1', { text: plan.meta.theme }),
+          el('p', { text: 'Focused on ' + plan.meta.anchorLabel + ' · ' + plan.meta.pace + ' pace · ' + plan.meta.weeklyHours })
+        ]),
+        el('div', { className: 'dash-toolbar no-print' }, [
+          el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Print / PDF', onClick: function () { window.print(); } }),
+          el('button', {
+            type: 'button',
+            className: 'btn btn-sm',
+            text: 'Copy Markdown',
+            onClick: function () {
+              exportPlan.copyMarkdown(plan).then(function (ok) {
+                showToast(ok ? 'Plan copied as Markdown.' : 'Could not copy—use Download .md.');
+              });
+            }
+          }),
+          el('button', {
+            type: 'button',
+            className: 'btn btn-sm',
+            text: 'Download .md',
+            onClick: function () {
+              exportPlan.downloadMarkdown(plan);
+              showToast('Downloaded 2027-strategy-dashboard.md');
+            }
+          })
+        ])
+      ]),
+      el('section', { className: 'kpi-grid' }, [
+        el('div', { className: 'kpi-card' }, [
+          el('div', { className: 'kpi-label', text: 'Life Balance' }),
+          el('div', { className: 'kpi-value tabular', text: plan.balance.currentAvg + ' → ' + plan.balance.targetAvg }),
+          el('div', { className: 'kpi-sub', text: '+' + plan.balance.deltaAvg + ' point goal' })
+        ]),
+        el('div', { className: 'kpi-card' }, [
+          el('div', { className: 'kpi-label', text: 'Focus Areas' }),
+          el('div', { className: 'kpi-value tabular', text: plan.meta.focusCount + ' of 9' }),
+          el('div', { className: 'kpi-sub', text: 'Top: ' + plan.meta.anchorLabel.split(' ')[0] })
+        ]),
+        el('div', { className: 'kpi-card' }, [
+          el('div', { className: 'kpi-label', text: 'Priorities' }),
+          el('div', { className: 'kpi-value tabular', text: plan.items.length + ' pts' }),
+          el('div', { className: 'kpi-sub', text: 'P1: ' + plan.tierCounts.P1 + ' · P2: ' + plan.tierCounts.P2 + ' · P3: ' + plan.tierCounts.P3 })
+        ]),
+        el('div', { className: 'kpi-card' }, [
+          el('div', { className: 'kpi-label', text: 'Weekly Time' }),
+          el('div', { className: 'kpi-value', style: 'font-size:1.15rem;', text: plan.meta.weeklyHours }),
+          el('div', { className: 'kpi-sub', text: plan.meta.pace + ' pace' })
+        ])
+      ]),
+      el('section', { className: 'overview-grid' }, [
+        el('div', { className: 'panel' }, [
+          el('div', { className: 'section-top', style: 'margin-bottom:4px;' }, [
+            el('h2', { text: '2026 vs 2027 Wheel of Life' })
+          ]),
+          el('div', { className: 'radar-wrap', style: 'max-width:300px;' }, [dualRadar]),
+          el('div', { className: 'radar-legend' }, [
+            el('span', { className: 'legend-dot' }, [
+              el('span', { className: 'legend-swatch', style: 'background:rgba(100,116,139,0.28); border:1px dashed #64748B;' }),
+              '2026 Current'
+            ]),
+            el('span', { className: 'legend-dot' }, [
+              el('span', { className: 'legend-swatch', style: 'background:rgba(15,118,110,0.22); border:1.5px solid #0F766E;' }),
+              '2027 Target'
+            ])
+          ])
+        ]),
+        el('div', { className: 'panel' }, [
+          el('h2', { style: 'font-size:1.05rem;', text: 'About You' }),
+          el('div', { className: 'anchor-list' }, [
+            el('div', { className: 'anchor-row' }, [
+              el('div', { className: 'a-label', text: 'What you have' }),
+              el('p', { text: plan.foundation.haveNote })
+            ]),
+            el('div', { className: 'anchor-row' }, [
+              el('div', { className: 'a-label', text: 'What you are good at' }),
+              el('p', { text: plan.foundation.strengths.length ? plan.foundation.strengths.join(', ') : 'Steady focus and follow-through' })
+            ]),
+            el('div', { className: 'anchor-row' }, [
+              el('div', { className: 'a-label', text: '2025 → 2026' }),
+              el('p', { text: plan.foundation.reflection + (plan.foundation.blockers.length ? ' · Watch for: ' + plan.foundation.blockers.join(', ') : '') })
+            ]),
+            el('div', { className: 'anchor-row' }, [
+              el('div', { className: 'a-label', text: '#1 Habit to stop' }),
+              el('p', { text: plan.foundation.topStopDoing })
+            ])
+          ])
+        ])
+      ]),
+      el('section', { className: 'panel playbook-section' }, [
+        el('div', { className: 'section-top' }, [
+          el('h2', { text: 'Your Focus Plans' }),
+          el('div', { className: 'domain-tabs no-print', style: 'margin-bottom:0;' }, playbookTabs)
+        ]),
+        el('div', { className: 'playbook-head' }, [
+          el('div', {}, [
+            el('div', { style: 'display:flex; align-items:center; gap:8px; margin-bottom:4px;' }, [
+              el('span', { className: 'tag-code', text: activePB.tag }),
+              activePB.isAnchor ? el('span', { className: 'badge badge-P1', text: '★ #1 Priority' }) : null,
+              el('span', { className: 'badge badge-muted', text: activePB.stageLabel })
+            ]),
+            el('h3', { text: activePB.domainLabel + ' — ' + activePB.presetLabel }),
+            el('p', { text: activePB.whyPicked })
+          ]),
+          el('span', { className: 'badge badge-accent tabular', text: activePB.currentScore + '/10 → ' + activePB.targetScore + '/10' })
+        ]),
+        el('div', { className: 'guidance-boxes' }, [
+          el('div', { className: 'g-box g-stop' }, [
+            el('div', { className: 'g-label', text: 'Stop Doing' }),
+            el('p', { text: activePB.stopDoing })
+          ]),
+          el('div', { className: 'g-box g-metric' }, [
+            el('div', { className: 'g-label', text: 'How You Will Know' }),
+            el('p', { text: activePB.successMetric })
+          ]),
+          el('div', { className: 'g-box g-first' }, [
+            el('div', { className: 'g-label', text: 'First Step This Week' }),
+            el('p', { text: activePB.firstWeekMove })
+          ])
+        ]),
+        el('div', { className: 'quarter-strip' }, [
+          el('div', { className: 'q-step' }, [el('strong', { text: 'Q1 · Launch' }), el('span', { text: activePB.quarterPlan.q1 })]),
+          el('div', { className: 'q-step' }, [el('strong', { text: 'Q2 · Build' }), el('span', { text: activePB.quarterPlan.q2 })]),
+          el('div', { className: 'q-step' }, [el('strong', { text: 'Q3 · Push' }), el('span', { text: activePB.quarterPlan.q3 })]),
+          el('div', { className: 'q-step' }, [el('strong', { text: 'Q4 · Lock In' }), el('span', { text: activePB.quarterPlan.q4 })])
+        ])
+      ]),
+      el('section', { className: 'panel', style: 'margin-bottom:18px;' }, [
+        el('div', { className: 'section-top' }, [
+          el('h2', {}, ['Year Timeline', infoTip('Your priorities are spread across four quarters so everything is not due on January 1.')])
+        ]),
+        el('div', { className: 'roadmap-grid' }, roadmapCols)
+      ]),
+      el('section', { className: 'panel' }, [
+        el('div', { className: 'section-top' }, [
+          el('h2', { text: 'Your 2027 Priorities (' + filteredItems.length + ')' }),
+          el('button', {
+            type: 'button',
+            className: 'btn btn-ghost btn-sm no-print',
+            text: 'Restore default order',
+            onClick: function () {
+              state.plan = planner.generatePlan(state.answers);
+              persist();
+              render();
+              showToast('Restored default priority ranking.');
+            }
+          })
+        ]),
+        filterBar,
+        el('div', { className: 'action-list' }, actionCards.length
+          ? actionCards
+          : [el('p', { style: 'font-size:0.88rem; color:var(--ink-muted); padding:8px 0;', text: 'No actions match this filter.' })]
+        )
+      ])
+    ]);
+  }
+
+  function render() {
+    renderSidebarAndMobile();
+    refs.root.innerHTML = '';
+    if (state.view === 'dashboard') {
+      refs.root.appendChild(renderDashboard());
+    } else if (state.stepId === 'focus') {
+      refs.root.appendChild(renderFocusStep());
+    } else if (state.stepId === 'calibrate') {
+      refs.root.appendChild(renderCalibrateStep());
+    } else if (state.stepId === 'reality') {
+      refs.root.appendChild(renderRealityStep());
+    } else {
+      refs.root.appendChild(renderPulseStep());
+    }
+  }
+
+  function hydrate() {
+    var saved = storage.loadState();
+    if (!saved) return;
+    if (saved.answers && saved.answers.domainRatings && Array.isArray(saved.answers.focusDomainIds)) {
+      state.answers = saved.answers;
+      if (!Array.isArray(state.answers.strengths)) state.answers.strengths = [];
+      if (!Array.isArray(state.answers.blockers)) state.answers.blockers = [];
+      if (!state.answers.domainConfigs) state.answers.domainConfigs = {};
+      state.answers.focusDomainIds.forEach(ensureDomainConfig);
+    }
+    if (saved.plan && Array.isArray(saved.plan.items) && Array.isArray(saved.plan.playbooks)) {
+      state.plan = saved.plan;
+      state.activePlaybookId = saved.plan.playbooks[0] ? saved.plan.playbooks[0].domainId : null;
+    }
+    if (typeof saved.stepId === 'string' && STEPS.some(function (s) { return s.id === saved.stepId; })) {
+      state.stepId = saved.stepId;
+    }
+    if (typeof saved.maxStepIndex === 'number') {
+      state.maxStepIndex = Math.max(0, Math.min(saved.maxStepIndex, STEPS.length - 1));
+    }
+    if (saved.view === 'dashboard' && state.plan) {
+      state.view = 'dashboard';
+    } else {
+      state.view = 'step';
+    }
+  }
+
+  function init() {
+    refs.sidebar = document.getElementById('sidebar');
+    refs.mobileHeader = document.getElementById('mobile-header');
+    refs.root = document.getElementById('app-root');
+    refs.modalBackdrop = document.getElementById('modal-backdrop');
+    refs.modalTitle = document.getElementById('modal-title');
+    refs.modalBody = document.getElementById('modal-body');
+    refs.modalFooter = document.getElementById('modal-footer');
+    refs.modalClose = document.getElementById('modal-close');
+    refs.toastRegion = document.getElementById('toast-region');
+
+    refs.modalClose.addEventListener('click', closeModal);
+    refs.modalBackdrop.addEventListener('click', function (ev) {
+      if (ev.target === refs.modalBackdrop) closeModal();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !refs.modalBackdrop.hidden) closeModal();
+    });
+
+    hydrate();
+    render();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+
+  root.RP = root.RP || {};
+  root.RP.app = { init: init, getState: function () { return state; } };
+})(window);
