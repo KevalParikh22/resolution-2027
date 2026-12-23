@@ -41,6 +41,28 @@
     return null;
   }
 
+  function getFrictionIds(cfg, domain) {
+    var frictions = domain && Array.isArray(domain.frictions) ? domain.frictions : [];
+    var ids = [];
+    var i;
+    if (cfg && Array.isArray(cfg.frictionIds) && cfg.frictionIds.length) {
+      for (i = 0; i < cfg.frictionIds.length; i++) {
+        var id = cfg.frictionIds[i];
+        if (findById(frictions, id) && ids.indexOf(id) === -1) {
+          ids.push(id);
+          if (ids.length === 2) return ids;
+        }
+      }
+    }
+    if (!ids.length && cfg && findById(frictions, cfg.frictionId)) {
+      return [cfg.frictionId];
+    }
+    if (!ids.length && frictions.length) {
+      return [frictions[0].id];
+    }
+    return ids;
+  }
+
   function formatTrendLabel(y25, y26) {
     var a = clamp(Number(y25) || 3, 1, 5);
     var b = clamp(Number(y26) || 3, 1, 5);
@@ -371,7 +393,10 @@
       var cfg = (answers.domainConfigs && answers.domainConfigs[did]) || {};
       var rating = getRating(answers.domainRatings, did, domain.defaultScore);
       var stage = findById(domain.stages, cfg.stageId) || domain.stages[0];
-      var friction = findById(domain.frictions, cfg.frictionId) || domain.frictions[0];
+      var frictionList = getFrictionIds(cfg, domain).map(function (id) {
+        return findById(domain.frictions, id);
+      });
+      var friction = frictionList[0] || domain.frictions[0];
       var preset = findById(domain.presets, cfg.presetId) || domain.presets[0];
       var isCustom = cfg.presetId === 'custom';
       var targetText = cleanText(cfg.targetText, 90);
@@ -393,7 +418,13 @@
         ? '#1 Priority Anchor · ' + (recReasonMap[did] || ('Currently ' + curScore + '/10'))
         : (recReasonMap[did] || ('Selected at ' + curScore + '/10'));
 
-      var stopDoing = friction ? friction.stopDoing : preset.stopDoing;
+      var stopDoingParts = [];
+      var frictionLabels = [];
+      for (var fi = 0; fi < frictionList.length; fi++) {
+        stopDoingParts.push(frictionList[fi].stopDoing);
+        frictionLabels.push(frictionList[fi].label);
+      }
+      var stopDoing = stopDoingParts.length ? stopDoingParts.join(' Also: ') : preset.stopDoing;
       var tacticalFix = friction ? friction.tacticalFix : preset.firstWeekMove;
       var successMetric = targetText || preset.successMetric;
       var firstWeekMove = isCustom && targetText
@@ -424,7 +455,8 @@
         targetScore: tgtScore,
         trend: rating.trend,
         stageLabel: stage.label,
-        frictionLabel: friction.label,
+        frictionLabel: frictionLabels.join(' + '),
+        extraFriction: frictionList[1] || null,
         presetLabel: isCustom ? (targetText || 'Custom focus') : preset.label,
         targetText: targetText,
         whyText: cleanText(cfg.whyText, 120),
@@ -519,6 +551,24 @@
           whyItFits: whyLine,
           isGuardrail: false,
           score: pb.domainScore + kindBoost
+        });
+      }
+
+      if (pb.extraFriction) {
+        pushAction({
+          id: 'fix2-' + pb.domainId,
+          domainId: pb.domainId,
+          domainLabel: pb.shortLabel,
+          domainFullLabel: pb.domainLabel,
+          tag: pb.tag,
+          quarter: 'Q2',
+          kind: 'execution',
+          headline: pb.extraFriction.tacticalFix,
+          cadence: 'Friction rule',
+          metric: 'Stops: ' + pb.extraFriction.label,
+          whyItFits: 'Stop doing: ' + pb.extraFriction.stopDoing,
+          isGuardrail: false,
+          score: pb.domainScore - 2
         });
       }
     }
@@ -652,6 +702,7 @@
     computeTierCounts: computeTierCounts,
     buildRoadmap: buildRoadmap,
     balanceQuarters: balanceQuarters,
+    getFrictionIds: getFrictionIds,
     formatTrendLabel: formatTrendLabel,
     cleanText: cleanText
   };

@@ -59,6 +59,7 @@
       stageId: domain.stages[0].id,
       presetId: domain.presets[0].id,
       frictionId: domain.frictions[0].id,
+      frictionIds: [domain.frictions[0].id],
       targetText: '',
       whyText: ''
     };
@@ -736,7 +737,10 @@
     var domainId = state.activeCalibrateId;
     var domain = getDomain(domainId);
     var cfg = ensureDomainConfig(domainId);
-    var activeFriction = domain.frictions.filter(function (f) { return f.id === cfg.frictionId; })[0] || domain.frictions[0];
+    var selectedFrictionIds = planner.getFrictionIds(cfg, domain);
+    var selectedFrictions = selectedFrictionIds.map(function (id) {
+      return domain.frictions.filter(function (f) { return f.id === id; })[0];
+    });
     var activePreset = domain.presets.filter(function (p) { return p.id === cfg.presetId; })[0];
 
     var tabs = focusIds.map(function (id) {
@@ -819,21 +823,31 @@
       ])
     ]));
 
-    var frictionRadios = domain.frictions.map(function (fr) {
-      var checked = cfg.frictionId === fr.id;
+    var frictionChecks = domain.frictions.map(function (fr) {
+      var checked = selectedFrictionIds.indexOf(fr.id) !== -1;
+      var locked = !checked && selectedFrictionIds.length >= 2;
       return el('label', { className: 'choice-row' + (checked ? ' is-selected' : '') }, [
         el('input', {
-          type: 'radio',
-          name: 'friction-' + domain.id,
+          type: 'checkbox',
           className: 'choice-input',
           checked: checked,
+          disabled: locked,
           onChange: function () {
-            cfg.frictionId = fr.id;
+            var next = selectedFrictionIds.slice();
+            if (checked) {
+              if (next.length > 1) {
+                next = next.filter(function (id) { return id !== fr.id; });
+              }
+            } else if (next.length < 2 && next.indexOf(fr.id) === -1) {
+              next.push(fr.id);
+            }
+            cfg.frictionIds = next;
+            cfg.frictionId = next[0];
             persist();
             render();
           }
         }),
-        el('span', { className: 'choice-box choice-radio' }),
+        el('span', { className: 'choice-box choice-checkbox' }),
         el('span', { className: 'choice-copy' }, [
           el('strong', { text: fr.label })
         ])
@@ -894,15 +908,17 @@
           })
         ]),
         el('div', { className: 'field-block', style: 'margin-top:18px; padding-top:16px; border-top:1px solid var(--border);' }, [
-          el('span', { className: 'field-title', text: '5. What usually gets in the way?' }),
-          el('div', { className: 'choice-grid-2' }, frictionRadios),
-          el('div', { className: 'preview-strip' }, [
-            el('strong', { text: 'Stop doing: ' }),
-            activeFriction.stopDoing,
-            ' — ',
-            el('strong', { text: 'Instead: ' }),
-            activeFriction.tacticalFix
-          ])
+          el('span', { className: 'field-title', text: '5. What usually gets in the way? (pick up to 2)' }),
+          el('div', { className: 'choice-grid-2' }, frictionChecks),
+          el('div', { className: 'preview-strip' }, selectedFrictions.map(function (fr) {
+            return el('div', {}, [
+              el('strong', { text: 'Stop doing: ' }),
+              fr.stopDoing,
+              ' — ',
+              el('strong', { text: 'Instead: ' }),
+              fr.tacticalFix
+            ]);
+          }))
         ])
       ]),
       el('div', { className: 'step-footer' }, [

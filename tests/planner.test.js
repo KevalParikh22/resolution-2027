@@ -304,6 +304,92 @@ test('balanceQuarters preserves output order and does not mutate input', () => {
   assert.notEqual(out[0], items[0]);
 });
 
+test('getFrictionIds supports legacy frictionId, capped valid frictionIds, and fallback', () => {
+  const money = DATA.DOMAINS.find((d) => d.id === 'money');
+  const first = money.frictions[0].id;
+  const second = money.frictions[1].id;
+  const third = money.frictions[2].id;
+
+  assert.deepEqual(planner.getFrictionIds({ frictionId: 'impulse-leaks' }, money), ['impulse-leaks']);
+  assert.deepEqual(planner.getFrictionIds({ frictionIds: [first, second, third] }, money), [first, second]);
+  assert.deepEqual(planner.getFrictionIds({}, money), [first]);
+  assert.deepEqual(planner.getFrictionIds({ frictionIds: [] }, money), [first]);
+  assert.deepEqual(planner.getFrictionIds(null, money), [first]);
+  assert.deepEqual(
+    planner.getFrictionIds({ frictionIds: ['bogus', second, second, third, 'also-bogus'] }, money),
+    [second, third]
+  );
+  assert.deepEqual(planner.getFrictionIds({ frictionIds: ['bogus'], frictionId: third }, money), [third]);
+  assert.deepEqual(planner.getFrictionIds({ frictionIds: ['bogus'], frictionId: 'bogus' }, money), [first]);
+});
+
+test('two obstacles combine into the playbook stopDoing and add one extra friction action', () => {
+  const money = DATA.DOMAINS.find((d) => d.id === 'money');
+  const f1 = money.frictions[0];
+  const f2 = money.frictions[1];
+  const plan = planner.generatePlan(baseAnswers({
+    focusDomainIds: ['money', 'health'],
+    anchorDomainId: 'money',
+    targetCount: 12,
+    domainConfigs: baseConfigs({
+      money: {
+        stageId: 'tight',
+        presetId: 'fin-emergency-fund',
+        frictionId: f1.id,
+        frictionIds: [f1.id, f2.id, money.frictions[2].id],
+        targetText: 'Save ₹2L buffer by Oct'
+      }
+    })
+  }));
+
+  assert.equal(plan.items.length, 12);
+  const moneyPB = plan.playbooks.find((p) => p.domainId === 'money');
+  assert.ok(moneyPB);
+  assert.equal(moneyPB.stopDoing, f1.stopDoing + ' Also: ' + f2.stopDoing);
+  assert.ok(moneyPB.stopDoing.includes(f1.stopDoing));
+  assert.ok(moneyPB.stopDoing.includes(f2.stopDoing));
+  assert.equal(moneyPB.frictionLabel, f1.label + ' + ' + f2.label);
+  assert.equal(moneyPB.tacticalFix, f1.tacticalFix);
+  assert.equal(plan.foundation.topStopDoing, moneyPB.stopDoing);
+  assert.deepEqual(moneyPB.extraFriction, f2);
+
+  const extra = plan.items.find((it) => it.id === 'fix2-money');
+  assert.ok(extra);
+  assert.equal(extra.headline, f2.tacticalFix);
+  assert.equal(extra.kind, 'execution');
+  assert.equal(extra.cadence, 'Friction rule');
+  assert.equal(extra.metric, 'Stops: ' + f2.label);
+  assert.equal(extra.whyItFits, 'Stop doing: ' + f2.stopDoing);
+  assert.equal(extra.isGuardrail, false);
+  assert.equal(extra.naturalQuarter, 'Q2');
+  assert.equal(extra.domainId, 'money');
+  assert.equal(extra.domainLabel, money.shortLabel);
+  assert.equal(extra.domainFullLabel, money.label);
+  assert.equal(extra.tag, money.tag);
+  assert.equal(new Set(plan.items.map((it) => it.headline.toLowerCase())).size, 12);
+});
+
+test('old-style config with only frictionId keeps the single-obstacle stopDoing', () => {
+  const money = DATA.DOMAINS.find((d) => d.id === 'money');
+  const f1 = money.frictions.find((f) => f.id === 'impulse-leaks');
+  const plan = planner.generatePlan(baseAnswers({
+    domainConfigs: baseConfigs({
+      money: {
+        stageId: 'tight',
+        presetId: 'fin-emergency-fund',
+        frictionId: 'impulse-leaks',
+        targetText: 'Save ₹2L buffer by Oct'
+      }
+    })
+  }));
+
+  const moneyPB = plan.playbooks.find((p) => p.domainId === 'money');
+  assert.equal(moneyPB.stopDoing, f1.stopDoing);
+  assert.equal(moneyPB.frictionLabel, f1.label);
+  assert.equal(moneyPB.extraFriction, null);
+  assert.ok(!plan.items.some((it) => it.id === 'fix2-money'));
+});
+
 test('generatePlan balances roadmap to 3/3/3/3 for targetCount 12 and 3/3/2/2 for 10', () => {
   const plan12 = planner.generatePlan(baseAnswers({ targetCount: 12 }));
   const counts12 = {
