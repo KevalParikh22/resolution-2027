@@ -547,3 +547,12 @@ test('answers without ownActions generate the same plan as before and Markdown i
   assert.ok(md.includes('Learn \\*20\\* basic Spanish phrases by \\[Goa\\]'));
   assert.ok(prompts.buildPrompts(plan)[0].text.includes('Learn *20* basic Spanish phrases by [Goa]'));
 });
+
+test('every obstacle has a short everyday line for the picker', () => {
+  for (const d of DATA.DOMAINS) {
+    for (const f of d.frictions) {
+      assert.ok(typeof f.quote === 'string' && f.quote.trim(), `${d.id}/${f.id} needs a quote`);
+      assert.ok(f.quote.length <= 60, `${d.id}/${f.id} quote is too long`);
+    }
+  }
+});
