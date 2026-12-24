@@ -1902,22 +1902,29 @@ h1, h2 { font-family: var(--font-display); letter-spacing: -0.01em; }
   .pr-radar p { text-align: center; }
   .pr-field { margin-bottom: 5pt; }
 
-  .pr-playbook { padding: 8pt 0; border-bottom: 0.75pt solid #ECE3D0; break-inside: avoid; }
-  .pr-playbook:last-child { border-bottom: 0; }
+  /* one bordered card per focus plan; quarters sit in its tinted footer */
+  .pr-playbook { margin-bottom: 8pt; padding: 8pt 10pt 0; border: 0.75pt solid #DCCFB3; border-radius: 5pt; overflow: hidden; break-inside: avoid; }
+  .pr-pb-head { padding-bottom: 3pt; }
   .pr-pb-head { display: flex; justify-content: space-between; gap: 12pt; align-items: baseline; }
   .pr-score { flex: none; font-size: 8.5pt; font-weight: 600; color: #1D3461; }
-  .pr-cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10pt; margin: 5pt 0; }
-  .pr-quarters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; padding: 5pt 7pt; background: #FBF7EF; border-radius: 4pt; font-size: 8.5pt; }
+  .pr-cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10pt; margin: 4pt 0 0; font-size: 9pt; }
+  .pr-cols-3 > div + div { padding-left: 10pt; border-left: 0.75pt solid #ECE3D0; }
+  .pr-quarters { display: grid; grid-template-columns: repeat(4, 1fr); margin: 7pt -10pt 0; background: #FBF7EF; border-top: 0.75pt solid #DCCFB3; font-size: 8.5pt; }
+  .pr-quarters > div { padding: 5pt 10pt 6pt; }
+  .pr-quarters > div + div { border-left: 0.75pt solid #ECE3D0; }
 
   .pr-keep { break-inside: avoid; }
-  .pr-timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10pt; margin-top: 5pt; }
-  .pr-tl-head { margin-bottom: 4pt; padding-bottom: 2pt; border-bottom: 1pt solid #D4AF37; font-weight: 600; color: #1D3461; }
-  .pr-tl-col p { margin-bottom: 4pt; font-size: 8.5pt; }
+  /* one outer border for the whole timeline, thin dividers between quarters */
+  .pr-timeline { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 6pt; border: 0.75pt solid #DCCFB3; border-radius: 5pt; overflow: hidden; }
+  .pr-tl-col + .pr-tl-col { border-left: 0.75pt solid #ECE3D0; }
+  .pr-tl-head { padding: 5pt 9pt; background: #FBF7EF; border-bottom: 1pt solid #D4AF37; font-weight: 600; color: #1D3461; }
+  .pr-tl-col p { margin: 0; padding: 4pt 9pt; font-size: 8.5pt; }
+  .pr-tl-col p + p { border-top: 0.5pt dotted #DCCFB3; }
 
-  .pr-priorities { break-before: page; }
-  .pr-priorities h2 { margin-top: 0; }
-  .pr-table { width: 100%; border-collapse: collapse; }
-  .pr-table th { padding: 3pt 6pt; text-align: left; font-size: 7pt; letter-spacing: .06em; text-transform: uppercase; color: #475569; border-bottom: 1pt solid #1D3461; }
+  .pr-table thead { display: table-header-group; }
+  .pr-table { width: 100%; border-collapse: collapse; border: 0.75pt solid #DCCFB3; }
+  .pr-table thead { background: #FBF7EF; }
+  .pr-table th { padding: 5pt 6pt; text-align: left; font-size: 7pt; letter-spacing: .06em; text-transform: uppercase; color: #475569; border-bottom: 1pt solid #1D3461; }
   .pr-table td { padding: 5pt 6pt; vertical-align: top; border-bottom: 0.5pt solid #ECE3D0; }
   .pr-table tr { break-inside: avoid; }
   .pr-table td:nth-child(3), .pr-table td:nth-child(4), .pr-table td:nth-child(5) { white-space: nowrap; font-size: 8.5pt; }
