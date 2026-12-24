@@ -1496,7 +1496,7 @@ button {
   gap: 8px;
 }
 
-.print-only-header {
+.print-report {
   display: none;
 }
 
@@ -1865,57 +1865,65 @@ h1, h2 { font-family: var(--font-display); letter-spacing: -0.01em; }
 }
 
 @media print {
-  @page { margin: 0.45in; }
-
-  body {
-    background: #FFFFFF !important;
-    font-size: 9.5pt;
+  @page {
+    size: A4;
+    margin: 16mm 14mm 15mm;
+    @top-left { content: "2027 Plan · kevalparikh22.github.io/resolution-2027"; font: 600 8pt Inter, system-ui, sans-serif; color: #1D3461; }
+    @top-right { font: 8pt Inter, system-ui, sans-serif; color: #475569; }
+    @bottom-left { font: 8pt Inter, system-ui, sans-serif; color: #475569; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt Inter, system-ui, sans-serif; color: #475569; }
   }
 
-  .no-print,
-  .sidebar,
-  .mobile-header,
-  .dash-toolbar,
-  .filter-bar,
-  .action-controls,
-  .modal-backdrop,
-  .toast-region {
-    display: none !important;
-  }
+  body { background: #FFFFFF !important; color: #0F172A; font-size: 9.5pt; line-height: 1.4; }
+  .sidebar, .mobile-header, .modal-backdrop, .toast-region, .dash-screen, .no-print { display: none !important; }
+  .workspace-shell { display: block; }
+  .workspace-main { max-width: none; padding: 0; margin: 0; }
 
-  .workspace-shell {
-    display: block;
-  }
+  .print-report { display: block; }
+  .print-report h2 { margin: 16pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.5pt solid #1D3461; font: 600 13pt var(--font-display); color: #1D3461; break-after: avoid; }
+  .print-report h3 { margin: 0; font-size: 10.5pt; color: #0F172A; }
+  .print-report p { margin: 0; }
+  .pr-muted { color: #475569; font-size: 8.5pt; }
+  .pr-label { display: block; margin-bottom: 1pt; font-size: 7pt; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8A6A12; }
 
-  .workspace-main {
-    max-width: none;
-    padding: 0;
-  }
+  .pr-title { padding-bottom: 8pt; border-bottom: 2pt solid #D4AF37; }
+  .pr-eyebrow { font-size: 7.5pt; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #8A6A12; }
+  .pr-title h1 { margin: 2pt 0; font: 600 22pt var(--font-display); color: #1D3461; }
+  .pr-title p { color: #475569; }
 
-  .print-only-header {
-    display: block !important;
-    margin-bottom: 12px;
-    padding-bottom: 6px;
-    border-bottom: 2px solid #0F172A;
-  }
+  .pr-stats { display: grid; grid-template-columns: repeat(4, 1fr); margin: 10pt 0 4pt; }
+  .pr-stat { padding: 0 10pt; border-left: 1pt solid #ECE3D0; }
+  .pr-stat:first-child { padding-left: 0; border-left: 0; }
+  .pr-stat strong { display: block; font-size: 13pt; color: #1D3461; }
+  .pr-stat span:last-child { font-size: 8pt; color: #475569; }
 
-  .print-only-header .print-title {
-    font-size: 16pt;
-    font-weight: 700;
-  }
+  .pr-overview { display: grid; grid-template-columns: 2.4in 1fr; gap: 16pt; align-items: start; break-inside: avoid; }
+  .pr-radar svg { width: 100%; height: auto; }
+  .pr-radar p { text-align: center; }
+  .pr-field { margin-bottom: 5pt; }
 
-  .panel,
-  .kpi-card,
-  .action-card,
-  .roadmap-col {
-    box-shadow: none !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
+  .pr-playbook { padding: 8pt 0; border-bottom: 0.75pt solid #ECE3D0; break-inside: avoid; }
+  .pr-playbook:last-child { border-bottom: 0; }
+  .pr-pb-head { display: flex; justify-content: space-between; gap: 12pt; align-items: baseline; }
+  .pr-score { flex: none; font-size: 8.5pt; font-weight: 600; color: #1D3461; }
+  .pr-cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10pt; margin: 5pt 0; }
+  .pr-quarters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; padding: 5pt 7pt; background: #FBF7EF; border-radius: 4pt; font-size: 8.5pt; }
 
-  .kpi-grid { grid-template-columns: repeat(4, 1fr); }
-  .overview-grid { grid-template-columns: 1fr 1.1fr; }
-  .guidance-boxes { grid-template-columns: repeat(3, 1fr); }
-  .quarter-strip,
-  .roadmap-grid { grid-template-columns: repeat(4, 1fr); }
+  .pr-keep { break-inside: avoid; }
+  .pr-timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10pt; margin-top: 5pt; }
+  .pr-tl-head { margin-bottom: 4pt; padding-bottom: 2pt; border-bottom: 1pt solid #D4AF37; font-weight: 600; color: #1D3461; }
+  .pr-tl-col p { margin-bottom: 4pt; font-size: 8.5pt; }
+
+  .pr-priorities { break-before: page; }
+  .pr-priorities h2 { margin-top: 0; }
+  .pr-table { width: 100%; border-collapse: collapse; }
+  .pr-table th { padding: 3pt 6pt; text-align: left; font-size: 7pt; letter-spacing: .06em; text-transform: uppercase; color: #475569; border-bottom: 1pt solid #1D3461; }
+  .pr-table td { padding: 5pt 6pt; vertical-align: top; border-bottom: 0.5pt solid #ECE3D0; }
+  .pr-table tr { break-inside: avoid; }
+  .pr-table td:nth-child(3), .pr-table td:nth-child(4), .pr-table td:nth-child(5) { white-space: nowrap; font-size: 8.5pt; }
+  .pr-rank { font-weight: 600; color: #1D3461; }
+  .pr-tier { font-weight: 600; }
+  .pr-tier-P1 { color: #B45309; }
+  .pr-tier-P2 { color: #1D3461; }
+  .pr-tier-P3 { color: #475569; }
 }

@@ -1266,6 +1266,119 @@
     showToast(ok ? successMsg : 'Select and copy the prompt text manually.');
   }
 
+  // Print gets its own document so the PDF always holds every focus plan and every
+  // priority, whatever tab or filter is open on screen.
+  function cssString(text) {
+    return '"' + String(text).replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ') + '"';
+  }
+
+  function renderPrintReport(plan) {
+    var title = (plan.meta.userName ? plan.meta.userName + '\'s ' : '') + '2027 Plan';
+    var quarterNames = { Q1: 'Jan–Mar', Q2: 'Apr–Jun', Q3: 'Jul–Sep', Q4: 'Oct–Dec' };
+    var tierNames = { P1: 'Must do', P2: 'Should do', P3: 'Stretch' };
+    var pageStyle = el('style', {
+      text: '@page { @top-right { content: ' + cssString(title + ' · ' + plan.meta.theme) + '; }' +
+        ' @bottom-left { content: ' + cssString('Generated ' + plan.meta.generatedAt) + '; } }'
+    });
+
+    function stat(label, value, sub) {
+      return el('div', { className: 'pr-stat' }, [
+        el('span', { className: 'pr-label', text: label }),
+        el('strong', { text: value }),
+        el('span', { text: sub })
+      ]);
+    }
+
+    function field(label, text) {
+      return el('div', { className: 'pr-field' }, [el('span', { className: 'pr-label', text: label }), el('p', { text: text })]);
+    }
+
+    var radar = charts.renderWheelOfLife(
+      DATA.DOMAINS,
+      plan.balance.currentScores,
+      plan.balance.targetScores,
+      { size: 300, radius: 88, labelOffset: 26, focusIds: plan.playbooks.map(function (p) { return p.domainId; }) }
+    );
+
+    var playbooks = plan.playbooks.map(function (pb) {
+      return el('article', { className: 'pr-playbook' }, [
+        el('div', { className: 'pr-pb-head' }, [
+          el('h3', { text: (pb.isAnchor ? '★ ' : '') + pb.domainLabel + ' — ' + pb.presetLabel }),
+          el('span', { className: 'pr-score', text: pb.currentScore + ' → ' + pb.targetScore + ' / 10' })
+        ]),
+        el('p', { className: 'pr-muted', text: pb.stageLabel + (pb.whyText ? ' · “' + pb.whyText + '”' : '') }),
+        el('div', { className: 'pr-cols-3' }, [
+          field('Stop doing', pb.stopDoing),
+          field('How you will know', pb.successMetric),
+          field('First step this week', pb.firstWeekMove)
+        ]),
+        el('div', { className: 'pr-quarters' }, ['q1', 'q2', 'q3', 'q4'].map(function (q, i) {
+          return el('div', {}, [el('span', { className: 'pr-label', text: 'Q' + (i + 1) + ' · ' + ['Launch', 'Build', 'Push', 'Lock in'][i] }), el('p', { text: pb.quarterPlan[q] })]);
+        }))
+      ]);
+    });
+
+    var timeline = el('div', { className: 'pr-timeline' }, ['Q1', 'Q2', 'Q3', 'Q4'].map(function (q) {
+      var list = (plan.roadmap && plan.roadmap[q]) || [];
+      return el('div', { className: 'pr-tl-col' }, [
+        el('div', { className: 'pr-tl-head', text: q + ' · ' + quarterNames[q] + ' (' + list.length + ')' })
+      ].concat(list.length ? list.map(function (rm) {
+        return el('p', {}, [el('strong', { text: '#' + rm.rank + ' ' }), rm.headline, el('span', { className: 'pr-muted', text: ' · ' + rm.domainLabel })]);
+      }) : [el('p', { className: 'pr-muted', text: 'Buffer: keep active habits going' })]));
+    }));
+
+    var rows = plan.items.map(function (item) {
+      return el('tr', {}, [
+        el('td', { className: 'pr-rank', text: '#' + item.rank }),
+        el('td', {}, [
+          el('strong', { text: item.headline }),
+          el('div', { className: 'pr-muted', text: 'Goal: ' + item.metric + (item.cadence ? ' · ' + item.cadence : '') })
+        ]),
+        el('td', { text: item.domainLabel }),
+        el('td', { text: item.quarter }),
+        el('td', {}, [el('span', { className: 'pr-tier pr-tier-' + item.tier, text: item.tier + ' ' + (tierNames[item.tier] || '') })])
+      ]);
+    });
+
+    return el('div', { className: 'print-report' }, [
+      pageStyle,
+      el('header', { className: 'pr-title' }, [
+        el('span', { className: 'pr-eyebrow', text: '2027 Resolution Plan' }),
+        el('h1', { text: title }),
+        el('p', { text: plan.meta.theme + ' · Focused on ' + plan.meta.anchorLabel + ' · ' + plan.meta.pace + ' pace · ' + plan.meta.weeklyHours })
+      ]),
+      el('div', { className: 'pr-stats' }, [
+        stat('Overall score', plan.balance.currentAvg + ' → ' + plan.balance.targetAvg, '+' + plan.balance.deltaAvg + ' point goal'),
+        stat('Focus areas', plan.meta.focusCount + ' of 9', 'Top: ' + plan.meta.anchorLabel),
+        stat('Priorities', String(plan.items.length), 'P1 ' + plan.tierCounts.P1 + ' · P2 ' + plan.tierCounts.P2 + ' · P3 ' + plan.tierCounts.P3),
+        stat('Weekly time', plan.meta.weeklyHours, plan.meta.pace + ' pace')
+      ]),
+      el('section', { className: 'pr-overview' }, [
+        el('div', { className: 'pr-radar' }, [radar, el('p', { className: 'pr-muted', text: 'Grey dashed: 2026 · Gold: 2027 target' })]),
+        el('div', {}, [
+          el('h2', { text: 'About you' }),
+          field('What you have', plan.foundation.haveNote),
+          field('What you are good at', plan.foundation.strengths.length ? plan.foundation.strengths.join(', ') : 'Steady focus and follow-through'),
+          field('2025 → 2026', plan.foundation.reflection + (plan.foundation.blockers.length ? ' · Watch for: ' + plan.foundation.blockers.join(', ') : '')),
+          field('#1 habit to stop', plan.foundation.topStopDoing)
+        ])
+      ]),
+      el('section', {}, [el('h2', { text: 'Your focus plans' })].concat(playbooks)),
+      el('section', { className: 'pr-keep' }, [
+        el('h2', { text: 'Year timeline' }),
+        el('p', { className: 'pr-muted', text: 'Q1 starts the habits → Q2 builds → Q3 pushes → Q4 hits milestones' }),
+        timeline
+      ]),
+      el('section', { className: 'pr-priorities' }, [
+        el('h2', { text: 'Your 2027 priorities (' + plan.items.length + ')' }),
+        el('table', { className: 'pr-table' }, [
+          el('thead', {}, [el('tr', {}, ['#', 'Action', 'Area', 'When', 'Priority'].map(function (h) { return el('th', { text: h }); }))]),
+          el('tbody', {}, rows)
+        ])
+      ])
+    ]);
+  }
+
   function renderDashboard() {
     var plan = state.plan;
     if (!plan) {
@@ -1544,11 +1657,7 @@
         ])
       : null;
 
-    return el('div', {}, [
-      el('div', { className: 'print-only-header' }, [
-        el('div', { className: 'print-title', text: (plan.meta.userName ? plan.meta.userName + '\'s ' : '') + '2027 Plan — ' + plan.meta.theme }),
-        el('p', { text: 'Overall Score: ' + plan.balance.currentAvg + ' → ' + plan.balance.targetAvg + '/10 · ' + plan.meta.focusCount + ' Focus Areas · ' + plan.items.length + ' Priorities · ' + plan.meta.generatedAt })
-      ]),
+    return el('div', {}, [renderPrintReport(plan), el('div', { className: 'dash-screen' }, [
       el('div', { className: 'page-header' }, [
         el('div', {}, [
           el('h1', { text: plan.meta.userName ? plan.meta.userName + '\'s 2027 Plan' : plan.meta.theme }),
@@ -1715,7 +1824,7 @@
         )
       ]),
       promptSection
-    ]);
+    ])]);
   }
 
   var welcomeTimer = null;
