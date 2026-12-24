@@ -762,9 +762,6 @@
     var domain = getDomain(domainId);
     var cfg = ensureDomainConfig(domainId);
     var selectedFrictionIds = planner.getFrictionIds(cfg, domain);
-    var selectedFrictions = selectedFrictionIds.map(function (id) {
-      return domain.frictions.filter(function (f) { return f.id === id; })[0];
-    });
     var activePreset = domain.presets.filter(function (p) { return p.id === cfg.presetId; })[0];
 
     var tabs = focusIds.map(function (id) {
@@ -847,34 +844,42 @@
       ])
     ]));
 
-    var frictionChecks = domain.frictions.map(function (fr) {
-      var checked = selectedFrictionIds.indexOf(fr.id) !== -1;
-      var locked = !checked && selectedFrictionIds.length >= 2;
-      return el('label', { className: 'choice-row' + (checked ? ' is-selected' : '') }, [
-        el('input', {
-          type: 'checkbox',
-          className: 'choice-input',
-          checked: checked,
-          disabled: locked,
-          onChange: function () {
-            var next = selectedFrictionIds.slice();
-            if (checked) {
-              if (next.length > 1) {
-                next = next.filter(function (id) { return id !== fr.id; });
-              }
-            } else if (next.length < 2 && next.indexOf(fr.id) === -1) {
+    var frictionRows = domain.frictions.map(function (fr) {
+      var on = selectedFrictionIds.indexOf(fr.id) !== -1;
+      var full = selectedFrictionIds.length >= 2;
+      return el('div', { className: 'friction-row' + (on ? ' is-on' : '') }, [
+        el('button', {
+          type: 'button',
+          className: 'friction-toggle',
+          'aria-pressed': on ? 'true' : 'false',
+          onClick: function () {
+            var next = selectedFrictionIds.filter(function (id) { return id !== fr.id; });
+            // a 3rd pick replaces the oldest, so no option is ever locked out
+            if (!on) {
               next.push(fr.id);
+              if (next.length > 2) next = next.slice(1);
             }
+            if (!next.length) return;
             cfg.frictionIds = next;
             cfg.frictionId = next[0];
             persist();
             render();
           }
-        }),
-        el('span', { className: 'choice-box choice-checkbox' }),
-        el('span', { className: 'choice-copy' }, [
-          el('strong', { text: fr.label })
-        ])
+        }, [
+          el('span', { className: 'friction-switch', 'aria-hidden': 'true' }),
+          el('span', { className: 'friction-label', text: fr.label }),
+          el('span', { className: 'friction-hint', text: on ? 'In your plan' : (full ? 'Swap in' : '') })
+        ]),
+        on ? el('div', { className: 'friction-fix' }, [
+          el('div', { className: 'friction-stop' }, [
+            el('span', { className: 'friction-kicker', text: 'Stop doing' }),
+            el('p', { text: fr.stopDoing })
+          ]),
+          el('div', { className: 'friction-instead' }, [
+            el('span', { className: 'friction-kicker', text: 'Do this instead' }),
+            el('p', { text: fr.tacticalFix })
+          ])
+        ]) : null
       ]);
     });
 
@@ -932,17 +937,9 @@
           })
         ]),
         el('div', { className: 'field-block', style: 'margin-top:18px; padding-top:16px; border-top:1px solid var(--border);' }, [
-          el('span', { className: 'field-title', text: '5. What usually gets in the way? (pick up to 2)' }),
-          el('div', { className: 'choice-grid-2' }, frictionChecks),
-          el('div', { className: 'preview-strip' }, selectedFrictions.map(function (fr) {
-            return el('div', {}, [
-              el('strong', { text: 'Stop doing: ' }),
-              fr.stopDoing,
-              ' — ',
-              el('strong', { text: 'Instead: ' }),
-              fr.tacticalFix
-            ]);
-          }))
+          el('span', { className: 'field-title', text: '5. Which of these sounds like you? (up to 2)' }),
+          el('div', { className: 'friction-list' }, frictionRows),
+          el('p', { className: 'friction-note', text: selectedFrictionIds.length >= 2 ? 'Two is the limit, so your plan stays doable. Switching another on replaces the older one.' : 'Switch on one more if it also fits, or keep just this one.' })
         ])
       ]),
       el('div', { className: 'step-footer' }, [
