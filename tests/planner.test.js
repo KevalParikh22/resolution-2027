@@ -238,3 +238,312 @@ test('prompts.buildPrompts creates 5 tailored prompts filled with real plan deta
   assert.ok(namedPrompts[0].text.includes("Keval's practical 2027 coach"));
   assert.ok(exportPlan.toMarkdown(namedPlan).startsWith("# Keval's 2027 Plan"));
 });
+
+
+test('balanceQuarters returns [] for empty input', () => {
+  assert.deepEqual(planner.balanceQuarters([]), []);
+});
+
+test('balanceQuarters spreads 12 Q1 foundation items evenly across quarters', () => {
+  const items = [];
+  for (let i = 0; i < 12; i++) {
+    items.push({ id: 'a' + i, quarter: 'Q1', kind: 'foundation' });
+  }
+  const out = planner.balanceQuarters(items);
+  const counts = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
+  for (const it of out) counts[it.quarter]++;
+  assert.deepEqual(counts, { Q1: 3, Q2: 3, Q3: 3, Q4: 3 });
+});
+
+test('balanceQuarters uses 3/3/2/2 for 10 items and 3/3/3/2 for 11 items', () => {
+  const make = (n) => {
+    const arr = [];
+    for (let i = 0; i < n; i++) arr.push({ id: 'x' + i, quarter: 'Q1', kind: 'foundation' });
+    return arr;
+  };
+  const count = (out) => {
+    const c = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
+    for (const it of out) c[it.quarter]++;
+    return c;
+  };
+  assert.deepEqual(count(planner.balanceQuarters(make(10))), { Q1: 3, Q2: 3, Q3: 2, Q4: 2 });
+  assert.deepEqual(count(planner.balanceQuarters(make(11))), { Q1: 3, Q2: 3, Q3: 3, Q4: 2 });
+});
+
+test('balanceQuarters never places a Q3 item in Q1 or Q2 when Q3 or Q4 has room', () => {
+  const items = [
+    { id: 'q1a', quarter: 'Q1', kind: 'foundation' },
+    { id: 'q1b', quarter: 'Q1', kind: 'foundation' },
+    { id: 'q3a', quarter: 'Q3', kind: 'milestone' },
+    { id: 'q3b', quarter: 'Q3', kind: 'milestone' }
+  ];
+  const out = planner.balanceQuarters(items);
+  const byId = {};
+  for (const it of out) byId[it.id] = it.quarter;
+  assert.notEqual(byId.q3a, 'Q1');
+  assert.notEqual(byId.q3a, 'Q2');
+  assert.notEqual(byId.q3b, 'Q1');
+  assert.notEqual(byId.q3b, 'Q2');
+  assert.ok(byId.q3a === 'Q3' || byId.q3a === 'Q4');
+  assert.ok(byId.q3b === 'Q3' || byId.q3b === 'Q4');
+});
+
+test('balanceQuarters preserves output order and does not mutate input', () => {
+  const items = [
+    { id: 'first', quarter: 'Q4', kind: 'milestone' },
+    { id: 'second', quarter: 'Q1', kind: 'foundation' },
+    { id: 'third', quarter: 'Q2', kind: 'execution' }
+  ];
+  const snapshot = JSON.parse(JSON.stringify(items));
+  const out = planner.balanceQuarters(items);
+  assert.deepEqual(out.map((it) => it.id), ['first', 'second', 'third']);
+  assert.deepEqual(items, snapshot);
+  assert.equal(out[0].naturalQuarter, 'Q4');
+  assert.equal(out[1].naturalQuarter, 'Q1');
+  // original objects not same references as output
+  assert.notEqual(out[0], items[0]);
+});
+
+test('getFrictionIds supports legacy frictionId, capped valid frictionIds, and fallback', () => {
+  const money = DATA.DOMAINS.find((d) => d.id === 'money');
+  const first = money.frictions[0].id;
+  const second = money.frictions[1].id;
+  const third = money.frictions[2].id;
+
+  assert.deepEqual(planner.getFrictionIds({ frictionId: 'impulse-leaks' }, money), ['impulse-leaks']);
+  assert.deepEqual(planner.getFrictionIds({ frictionIds: [first, second, third] }, money), [first, second]);
+  assert.deepEqual(planner.getFrictionIds({}, money), [first]);
+  assert.deepEqual(planner.getFrictionIds({ frictionIds: [] }, money), [first]);
+  assert.deepEqual(planner.getFrictionIds(null, money), [first]);
+  assert.deepEqual(
+    planner.getFrictionIds({ frictionIds: ['bogus', second, second, third, 'also-bogus'] }, money),
+    [second, third]
+  );
+  assert.deepEqual(planner.getFrictionIds({ frictionIds: ['bogus'], frictionId: third }, money), [third]);
+  assert.deepEqual(planner.getFrictionIds({ frictionIds: ['bogus'], frictionId: 'bogus' }, money), [first]);
+});
+
+test('two obstacles combine into the playbook stopDoing and add one extra friction action', () => {
+  const money = DATA.DOMAINS.find((d) => d.id === 'money');
+  const f1 = money.frictions[0];
+  const f2 = money.frictions[1];
+  const plan = planner.generatePlan(baseAnswers({
+    focusDomainIds: ['money', 'health'],
+    anchorDomainId: 'money',
+    targetCount: 12,
+    domainConfigs: baseConfigs({
+      money: {
+        stageId: 'tight',
+        presetId: 'fin-emergency-fund',
+        frictionId: f1.id,
+        frictionIds: [f1.id, f2.id, money.frictions[2].id],
+        targetText: 'Save ₹2L buffer by Oct'
+      }
+    })
+  }));
+
+  assert.equal(plan.items.length, 12);
+  const moneyPB = plan.playbooks.find((p) => p.domainId === 'money');
+  assert.ok(moneyPB);
+  assert.equal(moneyPB.stopDoing, f1.stopDoing + ' Also: ' + f2.stopDoing);
+  assert.ok(moneyPB.stopDoing.includes(f1.stopDoing));
+  assert.ok(moneyPB.stopDoing.includes(f2.stopDoing));
+  assert.equal(moneyPB.frictionLabel, f1.label + ' + ' + f2.label);
+  assert.equal(moneyPB.tacticalFix, f1.tacticalFix);
+  assert.equal(plan.foundation.topStopDoing, moneyPB.stopDoing);
+  assert.deepEqual(moneyPB.extraFriction, f2);
+
+  const extra = plan.items.find((it) => it.id === 'fix2-money');
+  assert.ok(extra);
+  assert.equal(extra.headline, f2.tacticalFix);
+  assert.equal(extra.kind, 'execution');
+  assert.equal(extra.cadence, 'Friction rule');
+  assert.equal(extra.metric, 'Stops: ' + f2.label);
+  assert.equal(extra.whyItFits, 'Stop doing: ' + f2.stopDoing);
+  assert.equal(extra.isGuardrail, false);
+  assert.equal(extra.naturalQuarter, 'Q2');
+  assert.equal(extra.domainId, 'money');
+  assert.equal(extra.domainLabel, money.shortLabel);
+  assert.equal(extra.domainFullLabel, money.label);
+  assert.equal(extra.tag, money.tag);
+  assert.equal(new Set(plan.items.map((it) => it.headline.toLowerCase())).size, 12);
+});
+
+test('old-style config with only frictionId keeps the single-obstacle stopDoing', () => {
+  const money = DATA.DOMAINS.find((d) => d.id === 'money');
+  const f1 = money.frictions.find((f) => f.id === 'impulse-leaks');
+  const plan = planner.generatePlan(baseAnswers({
+    domainConfigs: baseConfigs({
+      money: {
+        stageId: 'tight',
+        presetId: 'fin-emergency-fund',
+        frictionId: 'impulse-leaks',
+        targetText: 'Save ₹2L buffer by Oct'
+      }
+    })
+  }));
+
+  const moneyPB = plan.playbooks.find((p) => p.domainId === 'money');
+  assert.equal(moneyPB.stopDoing, f1.stopDoing);
+  assert.equal(moneyPB.frictionLabel, f1.label);
+  assert.equal(moneyPB.extraFriction, null);
+  assert.ok(!plan.items.some((it) => it.id === 'fix2-money'));
+});
+
+test('generatePlan balances roadmap to 3/3/3/3 for targetCount 12 and 3/3/2/2 for 10', () => {
+  const plan12 = planner.generatePlan(baseAnswers({ targetCount: 12 }));
+  const counts12 = {
+    Q1: plan12.roadmap.Q1.length,
+    Q2: plan12.roadmap.Q2.length,
+    Q3: plan12.roadmap.Q3.length,
+    Q4: plan12.roadmap.Q4.length
+  };
+  assert.deepEqual(counts12, { Q1: 3, Q2: 3, Q3: 3, Q4: 3 });
+
+  const plan10 = planner.generatePlan(baseAnswers({ targetCount: 10 }));
+  const counts10 = {
+    Q1: plan10.roadmap.Q1.length,
+    Q2: plan10.roadmap.Q2.length,
+    Q3: plan10.roadmap.Q3.length,
+    Q4: plan10.roadmap.Q4.length
+  };
+  assert.deepEqual(counts10, { Q1: 3, Q2: 3, Q3: 2, Q4: 2 });
+});
+
+test('MAX_TOTAL_ACTIONS is 20 and createDefaultAnswers / hydrate default ownActions to []', () => {
+  assert.equal(planner.MAX_TOTAL_ACTIONS, 20);
+
+  const saved = baseAnswers();
+  delete saved.ownActions;
+  const origWindow = global.window;
+  const origDocument = global.document;
+  global.window = {
+    RP: {
+      DATA,
+      charts,
+      planner,
+      prompts,
+      exportPlan,
+      storage: { loadState: () => ({ answers: saved }) }
+    }
+  };
+  global.document = { addEventListener: () => {} };
+  try {
+    delete require.cache[require.resolve('../js/app.js')];
+    require('../js/app.js');
+    assert.deepEqual(global.window.RP.app.getState().answers.ownActions, []);
+  } finally {
+    global.window = origWindow;
+    global.document = origDocument;
+  }
+});
+
+test('generatePlan appends own actions with their chosen quarter and resolved domain metadata', () => {
+  const ownActions = [
+    { id: 'own-1', headline: 'Learn 20 basic Spanish phrases', domainId: 'money', quarter: 'Q3' },
+    { id: 'own-2', headline: 'Book an annual checkup', domainId: 'general', quarter: 'Q2' },
+    { id: 'own-3', headline: 'Declutter the garage', domainId: 'bogus', quarter: 'Q9' }
+  ];
+  const plan = planner.generatePlan(baseAnswers({ targetCount: 12, ownActions }));
+  const money = DATA.DOMAINS.find((d) => d.id === 'money');
+
+  assert.equal(plan.items.length, 15);
+  assert.equal(plan.items.slice(0, 12).some((it) => it.isOwn), false);
+  const own = plan.items.slice(12);
+  assert.deepEqual(own.map((it) => it.id), ['own-1', 'own-2', 'own-3']);
+  assert.ok(own.every((it) => it.isOwn === true && it.kind === 'own' && it.isGuardrail === false && it.score === 0));
+
+  assert.equal(own[0].quarter, 'Q3');
+  assert.equal(own[0].domainId, 'money');
+  assert.equal(own[0].domainLabel, money.shortLabel);
+  assert.equal(own[0].domainFullLabel, money.label);
+  assert.equal(own[0].tag, money.tag);
+  assert.equal(own[0].cadence, 'Your own action');
+  assert.equal(own[0].metric, 'Done by end of Q3');
+  assert.equal(own[0].whyItFits, 'Added by you');
+
+  assert.equal(own[1].quarter, 'Q2');
+  assert.equal(own[1].domainLabel, 'Personal');
+  assert.equal(own[1].domainFullLabel, 'Personal');
+  assert.equal(own[1].tag, 'OWN');
+  assert.equal(own[1].metric, 'Done by end of Q2');
+
+  assert.equal(own[2].quarter, 'Q1');
+  assert.equal(own[2].domainLabel, 'Personal');
+  assert.equal(own[2].tag, 'OWN');
+
+  assert.ok(plan.roadmap.Q3.some((rm) => rm.id === 'own-1'));
+  assert.ok(plan.roadmap.Q2.some((rm) => rm.id === 'own-2'));
+  assert.equal(plan.roadmap.Q1.filter((rm) => rm.id === 'own-3').length, 1);
+  assert.equal(plan.tierCounts.P1 + plan.tierCounts.P2 + plan.tierCounts.P3, 15);
+});
+
+test('generatePlan skips own actions with empty or whitespace headlines and cleans valid ones', () => {
+  const ownActions = [
+    { id: 'own-blank', headline: '', domainId: 'general', quarter: 'Q1' },
+    { id: 'own-spaces', headline: '   \t  ', domainId: 'money', quarter: 'Q2' },
+    { id: 'own-null', headline: null, domainId: 'general', quarter: 'Q1' },
+    {},
+    { id: 'own-ok', headline: '   Learn 20 basic Spanish phrases   ', domainId: 'general', quarter: 'Q4' }
+  ];
+  const plan = planner.generatePlan(baseAnswers({ targetCount: 12, ownActions }));
+  assert.equal(plan.items.length, 13);
+  const own = plan.items.filter((it) => it.isOwn);
+  assert.equal(own.length, 1);
+  assert.equal(own[0].id, 'own-ok');
+  assert.equal(own[0].headline, 'Learn 20 basic Spanish phrases');
+  assert.equal(own[0].quarter, 'Q4');
+});
+
+test('own actions are capped at 20 - targetCount and over-limit answers report the exact step 4 error', () => {
+  const ownActions = [];
+  for (let i = 1; i <= 9; i++) {
+    ownActions.push({ id: 'own-' + i, headline: 'My own action ' + i, domainId: 'general', quarter: 'Q2' });
+  }
+
+  const check = planner.validateAnswers(baseAnswers({ targetCount: 12, ownActions }));
+  assert.equal(check.valid, false);
+  assert.deepEqual(check.byStep[4], [
+    'You can have at most 20 actions in total. Remove some of your own actions or pick fewer suggested ones.'
+  ]);
+
+  const capped = planner.generatePlan(baseAnswers({ targetCount: 12, ownActions }));
+  assert.equal(capped.items.length, 20);
+  const own = capped.items.filter((it) => it.isOwn);
+  assert.equal(own.length, 8);
+  assert.deepEqual(own.map((it) => it.id), ['own-1', 'own-2', 'own-3', 'own-4', 'own-5', 'own-6', 'own-7', 'own-8']);
+
+  const atLimit = planner.validateAnswers(baseAnswers({ targetCount: 12, ownActions: ownActions.slice(0, 8) }));
+  assert.equal(atLimit.valid, true);
+  assert.equal(planner.generatePlan(baseAnswers({ targetCount: 10, ownActions })).items.length, 19);
+  assert.equal(planner.validateAnswers(baseAnswers({ targetCount: 10, ownActions })).valid, true);
+  assert.equal(planner.generatePlan(baseAnswers({ targetCount: 11, ownActions })).items.length, 20);
+  assert.equal(planner.validateAnswers(baseAnswers({ targetCount: 11, ownActions })).valid, true);
+
+  const blanks = ownActions.slice(0, 7).concat([
+    { id: 'blank-1', headline: '  ', domainId: 'general', quarter: 'Q1' },
+    { id: 'blank-2', headline: '', domainId: 'general', quarter: 'Q1' }
+  ]);
+  assert.equal(planner.validateAnswers(baseAnswers({ targetCount: 12, ownActions: blanks })).valid, true);
+});
+
+test('answers without ownActions generate the same plan as before and Markdown includes own action headlines', () => {
+  const legacy = baseAnswers();
+  delete legacy.ownActions;
+  const emptyOwn = baseAnswers({ ownActions: [] });
+  const without = planner.generatePlan(legacy);
+  const withEmpty = planner.generatePlan(emptyOwn);
+  assert.deepEqual(without, withEmpty);
+  assert.equal(without.items.length, 12);
+  assert.equal(without.items.some((it) => it.isOwn), false);
+
+  const plan = planner.generatePlan(baseAnswers({
+    targetCount: 12,
+    ownActions: [
+      { id: 'own-escaped', headline: 'Learn *20* basic Spanish phrases by [Goa]', domainId: 'general', quarter: 'Q4' }
+    ]
+  }));
+  const md = exportPlan.toMarkdown(plan);
+  assert.ok(md.includes('Learn \\*20\\* basic Spanish phrases by \\[Goa\\]'));
+  assert.ok(prompts.buildPrompts(plan)[0].text.includes('Learn *20* basic Spanish phrases by [Goa]'));
+});

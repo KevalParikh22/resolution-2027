@@ -5,6 +5,9 @@
     ? require('../data/presets.js')
     : (root.RP && root.RP.DATA);
 
+  var MAX_TOTAL_ACTIONS = 20;
+  var OWN_LIMIT_ERROR = 'You can have at most 20 actions in total. Remove some of your own actions or pick fewer suggested ones.';
+
   function clamp(num, min, max) {
     return Math.max(min, Math.min(max, num));
   }
@@ -39,6 +42,28 @@
       if (list[i].id === id) return list[i];
     }
     return null;
+  }
+
+  function getFrictionIds(cfg, domain) {
+    var frictions = domain && Array.isArray(domain.frictions) ? domain.frictions : [];
+    var ids = [];
+    var i;
+    if (cfg && Array.isArray(cfg.frictionIds) && cfg.frictionIds.length) {
+      for (i = 0; i < cfg.frictionIds.length; i++) {
+        var id = cfg.frictionIds[i];
+        if (findById(frictions, id) && ids.indexOf(id) === -1) {
+          ids.push(id);
+          if (ids.length === 2) return ids;
+        }
+      }
+    }
+    if (!ids.length && cfg && findById(frictions, cfg.frictionId)) {
+      return [cfg.frictionId];
+    }
+    if (!ids.length && frictions.length) {
+      return [frictions[0].id];
+    }
+    return ids;
   }
 
   function formatTrendLabel(y25, y26) {
@@ -171,6 +196,15 @@
     var target = Number(answers && answers.targetCount);
     if (isNaN(target) || target < 10 || target > 12) {
       byStep[4].push('Choose between 10 and 12 total priority points.');
+    } else {
+      var ownActions = Array.isArray(answers && answers.ownActions) ? answers.ownActions : [];
+      var ownCount = 0;
+      for (var j = 0; j < ownActions.length; j++) {
+        if (ownActions[j] && cleanText(ownActions[j].headline, 160)) ownCount++;
+      }
+      if (ownCount > MAX_TOTAL_ACTIONS - target) {
+        byStep[4].push(OWN_LIMIT_ERROR);
+      }
     }
 
     var valid = byStep[1].length === 0 && byStep[2].length === 0 && byStep[3].length === 0 && byStep[4].length === 0;
@@ -229,6 +263,87 @@
     return counts;
   }
 
+  function balanceQuarters(items) {
+    if (!Array.isArray(items) || items.length === 0) return [];
+    var n = items.length;
+    var base = Math.floor(n / 4);
+    var extra = n % 4;
+    var caps = [0, 0, 0, 0];
+    var q;
+    for (q = 0; q < 4; q++) {
+      caps[q] = base + (q < extra ? 1 : 0);
+    }
+    var qRank = { Q1: 0, Q2: 1, Q3: 2, Q4: 3 };
+    function kindRank(kind) {
+      if (kind === 'guardrail' || kind === 'foundation') return 0;
+      if (kind === 'milestone') return 2;
+      return 1;
+    }
+    var indexes = [];
+    for (var i = 0; i < n; i++) {
+      indexes.push(i);
+    }
+    indexes.sort(function (a, b) {
+      var qa = qRank[items[a].quarter];
+      var qb = qRank[items[b].quarter];
+      if (qa === undefined) qa = 0;
+      if (qb === undefined) qb = 0;
+      if (qa !== qb) return qa - qb;
+      var ka = kindRank(items[a].kind);
+      var kb = kindRank(items[b].kind);
+      if (ka !== kb) return ka - kb;
+      return a - b;
+    });
+
+    var assigned = [];
+    for (var j = 0; j < n; j++) {
+      assigned[j] = 'Q1';
+    }
+    var remaining = caps.slice();
+    for (var p = 0; p < indexes.length; p++) {
+      var idx = indexes[p];
+      var nat = qRank[items[idx].quarter];
+      if (nat === undefined) nat = 0;
+      var placed = -1;
+      for (q = nat; q < 4; q++) {
+        if (remaining[q] > 0) {
+          placed = q;
+          break;
+        }
+      }
+      if (placed === -1) {
+        for (q = nat - 1; q >= 0; q--) {
+          if (remaining[q] > 0) {
+            placed = q;
+            break;
+          }
+        }
+      }
+      if (placed === -1) {
+        placed = 0;
+      }
+      remaining[placed]--;
+      assigned[idx] = 'Q' + (placed + 1);
+    }
+
+    var out = [];
+    for (var k = 0; k < n; k++) {
+      var copy = {};
+      var src = items[k];
+      for (var key in src) {
+        if (Object.prototype.hasOwnProperty.call(src, key)) {
+          copy[key] = src[key];
+        }
+      }
+      var natQ = src.quarter;
+      if (qRank[natQ] === undefined) natQ = 'Q1';
+      copy.naturalQuarter = natQ;
+      copy.quarter = assigned[k];
+      out.push(copy);
+    }
+    return out;
+  }
+
   function weaveTarget(headline, targetText, kind, domainLabel) {
     var cleanTarget = cleanText(targetText, 90);
     if (!cleanTarget) return headline;
@@ -244,9 +359,12 @@
   function generatePlan(rawAnswers) {
     var answers = rawAnswers || {};
     var validation = validateAnswers(answers);
-    if (!validation.valid) {
-      var firstErr = validation.byStep[2][0] || validation.byStep[3][0] || validation.byStep[4][0] || 'Invalid answers.';
-      throw new Error(firstErr);
+    // Own actions are capped when merging, so an over-limit saved draft must not block plan generation.
+    var coreErrors = validation.byStep[2].concat(validation.byStep[3], validation.byStep[4].filter(function (msg) {
+      return msg !== OWN_LIMIT_ERROR;
+    }));
+    if (coreErrors.length) {
+      throw new Error(coreErrors[0]);
     }
 
     var domainMap = getDomainMap();
@@ -290,7 +408,10 @@
       var cfg = (answers.domainConfigs && answers.domainConfigs[did]) || {};
       var rating = getRating(answers.domainRatings, did, domain.defaultScore);
       var stage = findById(domain.stages, cfg.stageId) || domain.stages[0];
-      var friction = findById(domain.frictions, cfg.frictionId) || domain.frictions[0];
+      var frictionList = getFrictionIds(cfg, domain).map(function (id) {
+        return findById(domain.frictions, id);
+      });
+      var friction = frictionList[0] || domain.frictions[0];
       var preset = findById(domain.presets, cfg.presetId) || domain.presets[0];
       var isCustom = cfg.presetId === 'custom';
       var targetText = cleanText(cfg.targetText, 90);
@@ -312,7 +433,13 @@
         ? '#1 Priority Anchor · ' + (recReasonMap[did] || ('Currently ' + curScore + '/10'))
         : (recReasonMap[did] || ('Selected at ' + curScore + '/10'));
 
-      var stopDoing = friction ? friction.stopDoing : preset.stopDoing;
+      var stopDoingParts = [];
+      var frictionLabels = [];
+      for (var fi = 0; fi < frictionList.length; fi++) {
+        stopDoingParts.push(frictionList[fi].stopDoing);
+        frictionLabels.push(frictionList[fi].label);
+      }
+      var stopDoing = stopDoingParts.length ? stopDoingParts.join(' Also: ') : preset.stopDoing;
       var tacticalFix = friction ? friction.tacticalFix : preset.firstWeekMove;
       var successMetric = targetText || preset.successMetric;
       var firstWeekMove = isCustom && targetText
@@ -343,7 +470,8 @@
         targetScore: tgtScore,
         trend: rating.trend,
         stageLabel: stage.label,
-        frictionLabel: friction.label,
+        frictionLabel: frictionLabels.join(' + '),
+        extraFriction: frictionList[1] || null,
         presetLabel: isCustom ? (targetText || 'Custom focus') : preset.label,
         targetText: targetText,
         whyText: cleanText(cfg.whyText, 120),
@@ -440,6 +568,24 @@
           score: pb.domainScore + kindBoost
         });
       }
+
+      if (pb.extraFriction) {
+        pushAction({
+          id: 'fix2-' + pb.domainId,
+          domainId: pb.domainId,
+          domainLabel: pb.shortLabel,
+          domainFullLabel: pb.domainLabel,
+          tag: pb.tag,
+          quarter: 'Q2',
+          kind: 'execution',
+          headline: pb.extraFriction.tacticalFix,
+          cadence: 'Friction rule',
+          metric: 'Stops: ' + pb.extraFriction.label,
+          whyItFits: 'Stop doing: ' + pb.extraFriction.stopDoing,
+          isGuardrail: false,
+          score: pb.domainScore - 2
+        });
+      }
     }
 
     // Add targeted friction fix / overall blocker guardrails when slots remain (e.g. 2 or 3 domains)
@@ -511,7 +657,38 @@
       return (qRank[a.quarter] || 1) - (qRank[b.quarter] || 1);
     });
 
-    var finalItems = recomputeTiers(candidates.slice(0, targetCount));
+    var finalItems = balanceQuarters(candidates.slice(0, targetCount));
+    var ownActions = Array.isArray(answers.ownActions) ? answers.ownActions : [];
+    var ownAllowed = MAX_TOTAL_ACTIONS - targetCount;
+    var ownAdded = 0;
+    for (i = 0; i < ownActions.length && ownAdded < ownAllowed; i++) {
+      var own = ownActions[i];
+      if (!own) continue;
+      var ownHeadline = cleanText(own.headline, 160);
+      if (!ownHeadline) continue;
+      var ownDomain = focusIds.indexOf(own.domainId) !== -1 ? domainMap[own.domainId] : null;
+      var ownQuarter = (own.quarter === 'Q1' || own.quarter === 'Q2' || own.quarter === 'Q3' || own.quarter === 'Q4')
+        ? own.quarter
+        : 'Q1';
+      finalItems.push({
+        id: own.id || ('own-' + i),
+        domainId: own.domainId,
+        domainLabel: ownDomain ? ownDomain.shortLabel : 'Personal',
+        domainFullLabel: ownDomain ? ownDomain.label : 'Personal',
+        tag: ownDomain ? ownDomain.tag : 'OWN',
+        quarter: ownQuarter,
+        kind: 'own',
+        headline: ownHeadline,
+        cadence: 'Your own action',
+        metric: 'Done by end of ' + ownQuarter,
+        whyItFits: 'Added by you',
+        isGuardrail: false,
+        isOwn: true,
+        score: 0
+      });
+      ownAdded++;
+    }
+    finalItems = recomputeTiers(finalItems);
     var tierCounts = computeTierCounts(finalItems);
     var roadmap = buildRoadmap(finalItems);
     var themeText = cleanText(answers.customTheme, 60) || themeLabels[answers.theme] || 'Build & Compound';
@@ -570,6 +747,9 @@
     recomputeTiers: recomputeTiers,
     computeTierCounts: computeTierCounts,
     buildRoadmap: buildRoadmap,
+    balanceQuarters: balanceQuarters,
+    getFrictionIds: getFrictionIds,
+    MAX_TOTAL_ACTIONS: MAX_TOTAL_ACTIONS,
     formatTrendLabel: formatTrendLabel,
     cleanText: cleanText
   };

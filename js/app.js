@@ -59,6 +59,7 @@
       stageId: domain.stages[0].id,
       presetId: domain.presets[0].id,
       frictionId: domain.frictions[0].id,
+      frictionIds: [domain.frictions[0].id],
       targetText: '',
       whyText: ''
     };
@@ -88,6 +89,7 @@
       customTheme: '',
       strengths: [],
       blockers: [],
+      ownActions: [],
       haveNote: '',
       horizonNote: ''
     };
@@ -107,6 +109,9 @@
     plan: null,
     editingItemId: null,
     editingText: '',
+    ownDraft: '',
+    ownDomainDraft: 'general',
+    ownQuarterDraft: 'Q1',
     errors: []
   };
 
@@ -233,6 +238,9 @@
             state.tierFilter = 'ALL';
             state.domainFilter = 'ALL';
             state.editingItemId = null;
+            state.ownDraft = '';
+            state.ownDomainDraft = 'general';
+            state.ownQuarterDraft = 'Q1';
             state.errors = [];
             persist();
             render();
@@ -255,6 +263,21 @@
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
+  function celebrate() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var colors = ['#D4AF37', '#E2C25A', '#1D3461', '#FFFFFF', '#C2410C'];
+    var layer = el('div', { className: 'confetti-layer', 'aria-hidden': 'true' });
+    for (var i = 0; i < 48; i++) {
+      layer.appendChild(el('span', {
+        className: 'confetti-piece',
+        style: 'left:' + Math.round(Math.random() * 100) + '%; background:' + colors[i % colors.length] +
+          '; animation-delay:' + (Math.random() * 0.6).toFixed(2) + 's; transform: rotate(' + Math.round(Math.random() * 360) + 'deg);'
+      }));
+    }
+    document.body.appendChild(layer);
+    setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 3200);
+  }
+
   function buildDashboardAndShow() {
     var check = planner.validateAnswers(state.answers);
     if (!check.valid) {
@@ -274,6 +297,7 @@
     render();
     window.scrollTo({ top: 0, behavior: 'auto' });
     showToast('Your 2027 plan is ready (' + state.plan.items.length + ' priorities).');
+    celebrate();
   }
 
   function toggleValue(arr, value, maxCount) {
@@ -298,7 +322,8 @@
     refs.sidebar.appendChild(el('button', {
       type: 'button',
       className: 'brand-btn',
-      onClick: function () { goToStep('pulse'); }
+      'aria-label': 'Open the welcome screen',
+      onClick: function () { state.view = 'welcome'; render(); window.scrollTo({ top: 0, behavior: 'auto' }); }
     }, [
       el('span', { className: 'brand-mark', text: '27' }),
       el('span', { className: 'brand-copy' }, [
@@ -736,7 +761,7 @@
     var domainId = state.activeCalibrateId;
     var domain = getDomain(domainId);
     var cfg = ensureDomainConfig(domainId);
-    var activeFriction = domain.frictions.filter(function (f) { return f.id === cfg.frictionId; })[0] || domain.frictions[0];
+    var selectedFrictionIds = planner.getFrictionIds(cfg, domain);
     var activePreset = domain.presets.filter(function (p) { return p.id === cfg.presetId; })[0];
 
     var tabs = focusIds.map(function (id) {
@@ -819,24 +844,42 @@
       ])
     ]));
 
-    var frictionRadios = domain.frictions.map(function (fr) {
-      var checked = cfg.frictionId === fr.id;
-      return el('label', { className: 'choice-row' + (checked ? ' is-selected' : '') }, [
-        el('input', {
-          type: 'radio',
-          name: 'friction-' + domain.id,
-          className: 'choice-input',
-          checked: checked,
-          onChange: function () {
-            cfg.frictionId = fr.id;
+    var frictionRows = domain.frictions.map(function (fr) {
+      var on = selectedFrictionIds.indexOf(fr.id) !== -1;
+      var full = selectedFrictionIds.length >= 2;
+      return el('div', { className: 'friction-row' + (on ? ' is-on' : '') }, [
+        el('button', {
+          type: 'button',
+          className: 'friction-toggle',
+          'aria-pressed': on ? 'true' : 'false',
+          onClick: function () {
+            var next = selectedFrictionIds.filter(function (id) { return id !== fr.id; });
+            // a 3rd pick replaces the oldest, so no option is ever locked out
+            if (!on) {
+              next.push(fr.id);
+              if (next.length > 2) next = next.slice(1);
+            }
+            if (!next.length) return;
+            cfg.frictionIds = next;
+            cfg.frictionId = next[0];
             persist();
             render();
           }
-        }),
-        el('span', { className: 'choice-box choice-radio' }),
-        el('span', { className: 'choice-copy' }, [
-          el('strong', { text: fr.label })
-        ])
+        }, [
+          el('span', { className: 'friction-switch', 'aria-hidden': 'true' }),
+          el('span', { className: 'friction-label', text: fr.label }),
+          el('span', { className: 'friction-hint', text: on ? 'In your plan' : (full ? 'Swap in' : '') })
+        ]),
+        on ? el('div', { className: 'friction-fix' }, [
+          el('div', { className: 'friction-stop' }, [
+            el('span', { className: 'friction-kicker', text: 'Stop doing' }),
+            el('p', { text: fr.stopDoing })
+          ]),
+          el('div', { className: 'friction-instead' }, [
+            el('span', { className: 'friction-kicker', text: 'Do this instead' }),
+            el('p', { text: fr.tacticalFix })
+          ])
+        ]) : null
       ]);
     });
 
@@ -894,15 +937,9 @@
           })
         ]),
         el('div', { className: 'field-block', style: 'margin-top:18px; padding-top:16px; border-top:1px solid var(--border);' }, [
-          el('span', { className: 'field-title', text: '5. What usually gets in the way?' }),
-          el('div', { className: 'choice-grid-2' }, frictionRadios),
-          el('div', { className: 'preview-strip' }, [
-            el('strong', { text: 'Stop doing: ' }),
-            activeFriction.stopDoing,
-            ' — ',
-            el('strong', { text: 'Instead: ' }),
-            activeFriction.tacticalFix
-          ])
+          el('span', { className: 'field-title', text: '5. Which of these sounds like you? (up to 2)' }),
+          el('div', { className: 'friction-list' }, frictionRows),
+          el('p', { className: 'friction-note', text: selectedFrictionIds.length >= 2 ? 'Two is the limit, so your plan stays doable. Switching another on replaces the older one.' : 'Switch on one more if it also fits, or keep just this one.' })
         ])
       ]),
       el('div', { className: 'step-footer' }, [
@@ -984,6 +1021,66 @@
       });
     });
 
+    if (!Array.isArray(state.answers.ownActions)) state.answers.ownActions = [];
+    var ownActions = state.answers.ownActions;
+    var targetCount = Math.max(10, Math.min(12, Number(state.answers.targetCount) || 10));
+    var ownAllowed = planner.MAX_TOTAL_ACTIONS - targetCount;
+
+    function addOwnAction() {
+      var clean = planner.cleanText(state.ownDraft, 160);
+      if (!clean) return;
+      if (ownActions.length >= ownAllowed) {
+        showToast('Limit reached: 20 actions in total.');
+        return;
+      }
+      ownActions.push({
+        id: 'own-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        headline: clean,
+        domainId: state.ownDomainDraft,
+        quarter: state.ownQuarterDraft
+      });
+      state.ownDraft = '';
+      persist();
+      render();
+    }
+
+    var ownDomainOptions = [el('option', {
+      value: 'general',
+      selected: state.ownDomainDraft === 'general',
+      text: 'General'
+    })].concat(state.answers.focusDomainIds.map(function (id) {
+      var d = getDomain(id);
+      return d ? el('option', {
+        value: d.id,
+        selected: state.ownDomainDraft === d.id,
+        text: d.shortLabel
+      }) : null;
+    }));
+
+    var ownRows = ownActions.map(function (act, idx) {
+      var actDomain = getDomain(act.domainId);
+      return el('div', {
+        className: 'choice-row',
+        style: 'padding:8px 11px; align-items:center; justify-content:space-between;'
+      }, [
+        el('span', { className: 'choice-copy' }, [
+          el('strong', { text: act.headline }),
+          el('span', { text: (actDomain ? actDomain.shortLabel : 'Personal') + ' · ' + (act.quarter || 'Q1') })
+        ]),
+        el('button', {
+          type: 'button',
+          className: 'icon-btn',
+          text: '×',
+          'aria-label': 'Remove ' + act.headline,
+          onClick: function () {
+            ownActions.splice(idx, 1);
+            persist();
+            render();
+          }
+        })
+      ]);
+    });
+
     return el('div', {}, [
       el('div', { className: 'page-header' }, [
         el('div', {}, [
@@ -1026,6 +1123,10 @@
                   className: 'seg-btn tabular' + (state.answers.targetCount === cnt ? ' is-active' : ''),
                   text: cnt + ' pts',
                   onClick: function () {
+                    if (ownActions.length > planner.MAX_TOTAL_ACTIONS - cnt) {
+                      showToast('Limit reached: 20 actions in total.');
+                      return;
+                    }
                     state.answers.targetCount = cnt;
                     state.answers.targetManuallySet = true;
                     persist();
@@ -1061,6 +1162,43 @@
             el('span', { className: 'field-title', style: 'margin-top:12px;' }, ['What usually slows you down? (up to 2)', infoTip('Adds simple habits to stop the same problems from repeating in 2027.')]),
             el('div', { className: 'choice-list' }, blockerChecks)
           ])
+        ]),
+        el('div', { className: 'field-block', style: 'margin-top:18px; padding-top:16px; border-top:1px solid var(--border);' }, [
+          el('span', { className: 'field-title', text: 'Add your own actions (optional)' }),
+          el('p', { className: 'timeline-note', style: 'margin-bottom:0;', text: 'Anything personal the suggestions missed. They join your plan and timeline.' }),
+          el('div', { style: 'display:flex; flex-wrap:wrap; gap:8px; align-items:center;' }, [
+            el('input', {
+              type: 'text',
+              className: 'text-input',
+              style: 'flex:1 1 260px;',
+              maxlength: '160',
+              placeholder: 'e.g. Learn 20 basic Spanish phrases before the Goa trip',
+              value: state.ownDraft || '',
+              'aria-label': 'Your own action',
+              onInput: function (ev) { state.ownDraft = ev.target.value; }
+            }),
+            el('select', {
+              className: 'text-input',
+              style: 'width:auto;',
+              'aria-label': 'Own action focus area',
+              onChange: function (ev) { state.ownDomainDraft = ev.target.value; }
+            }, ownDomainOptions),
+            el('select', {
+              className: 'text-input',
+              style: 'width:auto;',
+              'aria-label': 'Own action quarter',
+              onChange: function (ev) { state.ownQuarterDraft = ev.target.value; }
+            }, ['Q1', 'Q2', 'Q3', 'Q4'].map(function (q) {
+              return el('option', { value: q, selected: state.ownQuarterDraft === q, text: q });
+            })),
+            el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Add', onClick: addOwnAction })
+          ]),
+          ownRows.length ? el('div', { className: 'choice-list' }, ownRows) : null,
+          el('span', {
+            className: 'field-title',
+            style: 'text-transform:none; letter-spacing:0; font-weight:600;',
+            text: targetCount + ' suggested + ' + ownActions.length + ' yours = ' + (targetCount + ownActions.length) + ' of ' + planner.MAX_TOTAL_ACTIONS
+          })
         ])
       ]),
       el('div', { className: 'step-footer' }, [
@@ -1076,23 +1214,30 @@
   }
 
   /* ---- Result View: Modern 2027 Command Dashboard ---- */
-  function moveItem(itemId, delta) {
+  function moveItemTo(itemId, newIndex) {
     if (!state.plan) return;
     var items = state.plan.items.slice();
     var idx = -1;
     for (var i = 0; i < items.length; i++) {
       if (items[i].id === itemId) { idx = i; break; }
     }
-    var nextIdx = idx + delta;
-    if (idx === -1 || nextIdx < 0 || nextIdx >= items.length) return;
-    var tmp = items[idx];
-    items[idx] = items[nextIdx];
-    items[nextIdx] = tmp;
+    if (idx === -1) return;
+    var target = Math.max(0, Math.min(items.length - 1, newIndex));
+    if (target === idx) return;
+    var moved = items.splice(idx, 1)[0];
+    items.splice(target, 0, moved);
     state.plan.items = planner.recomputeTiers(items);
     state.plan.tierCounts = planner.computeTierCounts(state.plan.items);
     state.plan.roadmap = planner.buildRoadmap(state.plan.items);
     persist();
     render();
+  }
+
+  function moveItem(itemId, delta) {
+    if (!state.plan) return;
+    for (var i = 0; i < state.plan.items.length; i++) {
+      if (state.plan.items[i].id === itemId) { moveItemTo(itemId, i + delta); return; }
+    }
   }
 
   function copyRawText(text, successMsg) {
@@ -1272,7 +1417,29 @@
         ]);
       }
 
-      return el('article', { className: 'action-card tier-' + item.tier }, [
+      return el('article', {
+        className: 'action-card tier-' + item.tier,
+        draggable: isEditing ? 'false' : 'true',
+        'data-item-id': item.id,
+        onDragstart: function (ev) {
+          ev.dataTransfer.setData('text/plain', item.id);
+          ev.dataTransfer.effectAllowed = 'move';
+          ev.currentTarget.classList.add('is-dragging');
+        },
+        onDragover: function (ev) {
+          ev.preventDefault();
+          ev.dataTransfer.dropEffect = 'move';
+          ev.currentTarget.classList.add('is-drop-target');
+        },
+        onDragleave: function (ev) { ev.currentTarget.classList.remove('is-drop-target'); },
+        onDragend: function (ev) { ev.currentTarget.classList.remove('is-dragging'); },
+        onDrop: function (ev) {
+          ev.preventDefault();
+          ev.currentTarget.classList.remove('is-drop-target');
+          var draggedId = ev.dataTransfer.getData('text/plain');
+          if (draggedId) moveItemTo(draggedId, fullIndex);
+        }
+      }, [
         el('div', { className: 'action-body' }, [
           el('div', { className: 'action-meta' }, [
             el('span', { className: 'action-rank tabular', text: '#' + item.rank }),
@@ -1284,6 +1451,7 @@
           contentNode
         ]),
         el('div', { className: 'action-controls no-print' }, [
+          el('span', { className: 'drag-handle', 'aria-hidden': 'true', title: 'Drag to reorder', text: '⠿' }),
           el('button', {
             type: 'button',
             className: 'icon-btn',
@@ -1452,7 +1620,7 @@
               '2026 Current'
             ]),
             el('span', { className: 'legend-dot' }, [
-              el('span', { className: 'legend-swatch', style: 'background:rgba(15,118,110,0.22); border:1.5px solid #0F766E;' }),
+              el('span', { className: 'legend-swatch', style: 'background:rgba(212,175,55,0.3); border:1.5px solid #B8901F;' }),
               '2027 Target'
             ])
           ])
@@ -1520,8 +1688,9 @@
       ]),
       el('section', { className: 'panel', style: 'margin-bottom:18px;' }, [
         el('div', { className: 'section-top' }, [
-          el('h2', {}, ['Year Timeline', infoTip('Your priorities are spread across four quarters so everything is not due on January 1.')])
+          el('h2', {}, ['Year Timeline', infoTip('Q1 starts your habits, Q2–Q3 build them, and Q4 is for milestones. Actions are spread evenly so no quarter is overloaded, and none starts before it makes sense.')])
         ]),
+        el('p', { className: 'timeline-note', text: 'Q1 · Start the habits → Q2 · Build → Q3 · Push → Q4 · Hit milestones' }),
         el('div', { className: 'roadmap-grid' }, roadmapCols)
       ]),
       el('section', { className: 'panel' }, [
@@ -1549,10 +1718,66 @@
     ]);
   }
 
+  var welcomeTimer = null;
+
+  function countdownText() {
+    var ms = new Date(2027, 0, 1, 0, 0, 0).getTime() - Date.now();
+    if (ms <= 0) return '2027 is here — let\'s make it count.';
+    var days = Math.floor(ms / 86400000);
+    var hours = Math.floor((ms % 86400000) / 3600000);
+    return days + (days === 1 ? ' day ' : ' days ') + hours + (hours === 1 ? ' hour' : ' hours') + ' to go';
+  }
+
+  function renderWelcome() {
+    var name = planner.cleanText(state.answers.userName, 40);
+    var hasProgress = state.maxStepIndex > 0 || Boolean(state.plan);
+    var countdownNode = el('p', { className: 'welcome-countdown tabular', 'aria-live': 'off', text: countdownText() });
+    welcomeTimer = setInterval(function () { countdownNode.textContent = countdownText(); }, 60000);
+
+    var stepLines = [
+      'Rate 9 life areas in 2 minutes',
+      'Choose the 3–4 that matter most',
+      'One clear goal and your why',
+      'Fit the plan to your real week',
+      'Timeline, priorities and AI coach prompts'
+    ];
+    var pathLabels = STEPS.map(function (st) { return st.label; }).concat(['Your 2027 Plan']);
+
+    return el('section', { className: 'welcome' }, [
+      el('div', { className: 'welcome-sky', 'aria-hidden': 'true' }),
+      el('p', { className: 'welcome-eyebrow', text: 'Your 2027 starts here' }),
+      el('h1', { className: 'welcome-title', text: name ? 'Hi ' + name + ', let\'s plan your 2027' : 'Plan a calmer, more focused 2027' }),
+      countdownNode,
+      el('ol', { className: 'welcome-path' }, pathLabels.map(function (label, i) {
+        return el('li', {}, [
+          el('span', { className: 'welcome-num tabular', text: String(i + 1) }),
+          el('span', {}, [el('strong', { text: label }), el('span', { text: stepLines[i] })])
+        ]);
+      })),
+      el('div', { className: 'welcome-actions' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn btn-primary btn-lg',
+          text: hasProgress ? 'Continue where you left off →' : 'Start my 2027 →',
+          onClick: function () {
+            if (hasProgress && state.plan) { state.view = 'dashboard'; persist(); render(); return; }
+            goToStep(hasProgress ? state.stepId : 'pulse');
+          }
+        })
+      ]),
+      el('p', { className: 'welcome-note', text: 'About 10 minutes · Saved only in this browser · No sign-up' })
+    ]);
+  }
+
   function render() {
+    if (welcomeTimer) { clearInterval(welcomeTimer); welcomeTimer = null; }
+    var shell = document.getElementById('workspace-shell');
+    if (shell) shell.classList.toggle('is-welcome', state.view === 'welcome');
     renderSidebarAndMobile();
     refs.root.innerHTML = '';
-    if (state.view === 'dashboard') {
+    if (state.view === 'welcome') {
+      refs.root.appendChild(renderWelcome());
+    } else if (state.view === 'dashboard') {
       refs.root.appendChild(renderDashboard());
     } else if (state.stepId === 'focus') {
       refs.root.appendChild(renderFocusStep());
@@ -1567,11 +1792,12 @@
 
   function hydrate() {
     var saved = storage.loadState();
-    if (!saved) return;
+    if (!saved) { state.view = 'welcome'; return; }
     if (saved.answers && saved.answers.domainRatings && Array.isArray(saved.answers.focusDomainIds)) {
       state.answers = saved.answers;
       if (!Array.isArray(state.answers.strengths)) state.answers.strengths = [];
       if (!Array.isArray(state.answers.blockers)) state.answers.blockers = [];
+      if (!Array.isArray(state.answers.ownActions)) state.answers.ownActions = [];
       if (!state.answers.domainConfigs) state.answers.domainConfigs = {};
       state.answers.focusDomainIds.forEach(ensureDomainConfig);
     }
