@@ -1851,6 +1851,7 @@ h1, h2 { font-family: var(--font-display); letter-spacing: -0.01em; }
 .friction-row.is-on .friction-switch { background: var(--accent); }
 .friction-row.is-on .friction-switch::after { background: var(--gold); transform: translateX(18px); }
 .friction-label { flex: 1; }
+.friction-label small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--ink-muted); }
 .friction-hint { font-size: 13px; color: var(--ink-muted); }
 .friction-fix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0 18px 18px 76px; }
 .friction-stop, .friction-instead { padding: 12px 14px; border-radius: 10px; }

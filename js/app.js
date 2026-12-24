@@ -867,7 +867,10 @@
           }
         }, [
           el('span', { className: 'friction-switch', 'aria-hidden': 'true' }),
-          el('span', { className: 'friction-label', text: fr.label }),
+          el('span', { className: 'friction-label' }, [
+            fr.quote ? '“' + fr.quote + '”' : fr.label,
+            fr.quote ? el('small', { text: fr.label }) : null
+          ]),
           el('span', { className: 'friction-hint', text: on ? 'In your plan' : (full ? 'Swap in' : '') })
         ]),
         on ? el('div', { className: 'friction-fix' }, [

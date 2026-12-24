@@ -128,24 +128,28 @@
         {
           id: 'low-visibility',
           label: 'Doing good work nobody sees',
+          quote: 'I do good work, but nobody notices',
           stopDoing: 'Assuming great execution automatically earns promotion or better clients.',
           tacticalFix: 'Send one crisp monthly impact summary tying work directly to measurable results.'
         },
         {
           id: 'reactive-work',
           label: 'Too much reactive busywork',
+          quote: 'My day disappears into messages',
           stopDoing: 'Checking messages all day and accepting low-leverage tasks by default.',
           tacticalFix: 'Block one protected 90-minute morning window strictly for growth-moving work.'
         },
         {
           id: 'skill-hopping',
           label: 'Jumping between too many ideas',
+          quote: 'I keep starting new ideas',
           stopDoing: 'Buying new courses or starting side ideas before finishing the active one.',
           tacticalFix: 'Pick one commercial skill or paid offer and give it a strict 90-day sprint.'
         },
         {
           id: 'waiting-ready',
           label: 'Over-preparing before pitching',
+          quote: 'I polish too long before I pitch',
           stopDoing: 'Polishing portfolios, decks, or products privately past 80% ready.',
           tacticalFix: 'Pitch 3–5 real decision-makers or buyers weekly using a simple 1-page proof.'
         }
@@ -280,24 +284,28 @@
         {
           id: 'impulse-leaks',
           label: 'Impulse / convenience spending',
+          quote: 'Small buys add up without me noticing',
           stopDoing: 'Buying non-essential upgrades the same day you spot them.',
           tacticalFix: 'Route savings out on payday first and give yourself one guilt-free weekly spend cap.'
         },
         {
           id: 'no-automation',
           label: 'Saving only whatever is left over',
+          quote: 'I save whatever is left, which is rarely much',
           stopDoing: 'Waiting until month-end to see how much remains to save or invest.',
           tacticalFix: 'Automate fixed transfers the morning after income lands so saving runs first.'
         },
         {
           id: 'surprise-bills',
           label: 'Irregular bills breaking the budget',
+          quote: 'Big bills keep catching me off guard',
           stopDoing: 'Treating annual renewals, gifts, or repairs as "unforeseen emergencies."',
           tacticalFix: 'Divide known yearly bills by 12 and save a bit each month for them.'
         },
         {
           id: 'overthinking',
           label: 'Overthinking where to invest',
+          quote: 'I keep researching and never invest',
           stopDoing: 'Holding idle cash for months waiting for the "perfect" market entry.',
           tacticalFix: 'Pick one simple low-cost diversified fund rule and start automatically this month.'
         }
@@ -410,24 +418,28 @@
         {
           id: 'all-or-nothing',
           label: 'All-or-nothing workouts',
+          quote: 'If I miss one workout, I quit for weeks',
           stopDoing: 'Skipping training completely whenever you miss your ideal 60-minute slot.',
           tacticalFix: 'Keep a 20-minute minimum workout ready so busy days never break momentum.'
         },
         {
           id: 'poor-sleep',
           label: 'Late nights draining next day',
+          quote: 'I stay up late and pay for it next day',
           stopDoing: 'Letting evening scrolling silently push bedtime back by 60–90 minutes.',
           tacticalFix: 'Set a firm 45-minute wind-down alarm and charge your phone outside reach.'
         },
         {
           id: 'diet-drift',
           label: 'Stress eating / random takeout',
+          quote: 'When I\'m stressed, I order whatever is easy',
           stopDoing: 'Relying on willpower at 8 PM when hungry with nothing healthy prepped.',
           tacticalFix: 'Keep 5 fast protein-first weeknight meals stocked so good choices take <15 min.'
         },
         {
           id: 'stress-overload',
           label: 'Chronic desk tension & mental load',
+          quote: 'My shoulders and head are always tense',
           stopDoing: 'Working straight through lunch with zero outdoor light or breathing breaks.',
           tacticalFix: 'Anchor a 10-minute post-lunch outdoor walk without headphones every weekday.'
         }
@@ -540,24 +552,28 @@
         {
           id: 'calendar-drift',
           label: 'Waiting for free time to call',
+          quote: 'I\'ll call them when things calm down',
           stopDoing: 'Assuming "I will call when work slows down" actually happens.',
           tacticalFix: 'Lock one repeating weekly catch-up slot directly on your calendar.'
         },
         {
           id: 'phone-presence',
           label: 'Half-listening with phone nearby',
+          quote: 'I\'m there, but my phone has half my attention',
           stopDoing: 'Checking notifications during dinners or family conversations.',
           tacticalFix: 'Leave your phone charging in another room during key meals and visits.'
         },
         {
           id: 'over-hosting',
           label: 'Perfectionism stopping meetups',
+          quote: 'I wait until I can host it perfectly',
           stopDoing: 'Delaying invites until your home or schedule feels spotless.',
           tacticalFix: 'Host casual coffee, walk, or simple potluck hangouts with zero fuss.'
         },
         {
           id: 'no-boundaries',
           label: 'Saying yes then feeling resentful',
+          quote: 'I say yes, then quietly resent it',
           stopDoing: 'Overcommitting to draining favors out of guilt.',
           tacticalFix: 'Pause 24 hours before big commitments and state warmly what you can do.'
         }
@@ -648,24 +664,28 @@
         {
           id: 'leftover-time',
           label: 'Giving each other leftover energy',
+          quote: 'We only get each other when we\'re tired',
           stopDoing: 'Only connecting after chores, late work, and exhausted scrolling.',
           tacticalFix: 'Book one sacred phone-free date block before the rest of the week fills up.'
         },
         {
           id: 'avoided-talks',
           label: 'Letting small hurts pile up',
+          quote: 'I let small hurts slide until they pile up',
           stopDoing: 'Staying quiet for weeks then exploding over something tiny.',
           tacticalFix: 'Hold one calm 20-min weekly check-in to clear small friction kindly.'
         },
         {
           id: 'app-burnout',
           label: 'Endless swiping / low-fit dating',
+          quote: 'I swipe for hours and nothing fits',
           stopDoing: 'Spending hours on apps hoping chemistry magically fixes misaligned values.',
           tacticalFix: 'Cap app time at 20 min/day and show up to 1–2 real-world communities.'
         },
         {
           id: 'all-logistics',
           label: 'Talking only bills and errands',
+          quote: 'We only talk about bills and errands',
           stopDoing: 'Turning every dinner into a household admin meeting.',
           tacticalFix: 'Ban logistics talk during the first hour of date nights.'
         }
@@ -756,24 +776,28 @@
         {
           id: 'screen-loop',
           label: 'Auto-pilot phone scrolling',
+          quote: 'I pick up my phone without thinking',
           stopDoing: 'Starting or ending every day staring at algorithm feeds in bed.',
           tacticalFix: 'Keep a book next to your pillow and put social apps off your home screen.'
         },
         {
           id: 'too-broad',
           label: 'Buying 10 books/courses at once',
+          quote: 'I buy books and courses I never finish',
           stopDoing: 'Starting a new curiosity every week and finishing none.',
           tacticalFix: 'Finish 1 active book or mini-project completely before buying the next.'
         },
         {
           id: 'no-bookends',
           label: 'Work bleeding into every evening',
+          quote: 'Work spills into every evening',
           stopDoing: 'Answering non-urgent pings after dinner with zero shutdown ritual.',
           tacticalFix: 'Use a 5-minute evening shutdown (list tomorrow’s top 2 items, close laptop).'
         },
         {
           id: 'no-reflection',
           label: 'Running on autopilot all year',
+          quote: 'The months go by on autopilot',
           stopDoing: 'Letting months blur together without reviewing what actually worked.',
           tacticalFix: 'Write 4 crisp lines every Friday: win, drain, lesson, next week’s priority.'
         }
@@ -864,24 +888,28 @@
         {
           id: 'guilt-rest',
           label: 'Feeling guilty resting or playing',
+          quote: 'I feel guilty when I rest or play',
           stopDoing: 'Treating rest, hobbies, and trips as rewards you only earn after burning out.',
           tacticalFix: 'Book breaks and hobby blocks early on your calendar like real commitments.'
         },
         {
           id: 'no-travel-fund',
           label: 'Skipping trips due to cost panic',
+          quote: 'Trips feel too expensive, so I skip them',
           stopDoing: 'Trying to pay for big trips out of one month’s salary or credit cards.',
           tacticalFix: 'Divide trip cost by months left into a dedicated automatic travel bucket.'
         },
         {
           id: 'setup-friction',
           label: 'Hobby gear packed away',
+          quote: 'My hobby gear is packed away somewhere',
           stopDoing: 'Keeping creative tools buried in drawers where starting feels like a chore.',
           tacticalFix: 'Leave your kit visible and ready so a 20-minute session starts in 30 seconds.'
         },
         {
           id: 'last-minute',
           label: 'Waiting too late to book',
+          quote: 'I book too late and miss out',
           stopDoing: 'Deciding holiday plans the week before and paying peak prices.',
           tacticalFix: 'Lock rough dates and leave requests 90+ days early.'
         }
@@ -972,24 +1000,28 @@
         {
           id: 'weekend-binge',
           label: 'Letting mess pile until Sunday',
+          quote: 'Mess piles up until a big Sunday clean',
           stopDoing: 'Ignoring tiny messes all week until chores eat an entire weekend.',
           tacticalFix: 'Set a 10-minute nightly reset timer and stop happily when it rings.'
         },
         {
           id: 'sunk-cost',
           label: 'Keeping unused items "just in case"',
+          quote: 'I keep things just in case',
           stopDoing: 'Storing broken or 12-month-unused gear out of guilt.',
           tacticalFix: 'Donate or recycle one box every quarter with a clear "one in, one out" rule.'
         },
         {
           id: 'bad-ergonomics',
           label: 'Working hunched on cramped setups',
+          quote: 'I work hunched over a cramped setup',
           stopDoing: 'Tolerating glare, low screens, and cable clutter for 8 hours daily.',
           tacticalFix: 'Raise monitor to eye level, clear cables, and upgrade the 1 worst comfort gap.'
         },
         {
           id: 'scattered-docs',
           label: 'Hunting for IDs, bills, & backups',
+          quote: 'I can never find IDs, bills or backups',
           stopDoing: 'Leaving critical paperwork spread across chats, emails, and drawers.',
           tacticalFix: 'Centralize vital docs into one backed-up folder and automate renewals.'
         }
@@ -1081,24 +1113,28 @@
         {
           id: 'noise',
           label: 'Zero quiet time before screens',
+          quote: 'My phone is the first thing I check',
           stopDoing: 'Inviting news and messages into your head the second you wake up.',
           tacticalFix: 'Keep 10 quiet morning minutes for breath, prayer, or calm reflection first.'
         },
         {
           id: 'drifting-values',
           label: 'Chasing status over real values',
+          quote: 'I chase what looks good, not what matters',
           stopDoing: 'Saying yes to impressive commitments that leave you feeling empty.',
           tacticalFix: 'Audit your calendar quarterly against your top 5 personal values.'
         },
         {
           id: 'sporadic-giving',
           label: 'Meaning to volunteer, never do',
+          quote: 'I mean to volunteer, but never do',
           stopDoing: 'Waiting for a wide-open month before helping a cause you care about.',
           tacticalFix: 'Commit to one fixed 2-hour monthly service slot or mentoring call.'
         },
         {
           id: 'isolation',
           label: 'Doing life without real community',
+          quote: 'I do life mostly on my own',
           stopDoing: 'Assuming genuine belonging happens online without showing up in person.',
           tacticalFix: 'Visit one welcoming local values/service group consistently for 3 months.'
         }
