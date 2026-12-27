@@ -64,11 +64,15 @@ function baseAnswers(overrides = {}) {
   };
 }
 
-test('catalog defines all 9 domains with concrete stages, frictions, and preset playbooks', () => {
-  const ids = DATA.DOMAINS.map((d) => d.id);
-  assert.deepEqual(ids, [
-    'career', 'money', 'health', 'family', 'relationships', 'growth', 'fun', 'home', 'purpose'
+test('catalog defines all 10 areas in 4 groups with concrete stages, frictions, and preset playbooks', () => {
+  assert.deepEqual(DATA.DOMAINS.map((d) => d.shortLabel), [
+    'Mission', 'Money', 'Growth', 'Romance', 'Family', 'Friends', 'Body', 'Mind', 'Soul', 'Fun'
   ]);
+  assert.deepEqual(DATA.DOMAINS.map((d) => d.group), [
+    'Work', 'Work', 'Work', 'Relationships', 'Relationships', 'Relationships', 'Health', 'Health', 'Health', 'Fun'
+  ]);
+  const presetIds = DATA.DOMAINS.flatMap((d) => d.presets.map((p) => p.id));
+  assert.equal(new Set(presetIds).size, presetIds.length, 'preset ids are unique');
   for (const d of DATA.DOMAINS) {
     assert.ok(d.stages.length >= 3, `${d.id} needs stages`);
     assert.ok(d.frictions.length >= 3, `${d.id} needs frictions`);
@@ -104,7 +108,7 @@ test('validateAnswers enforces 2..4 focus domains and valid targetCount', () => 
   assert.ok(tooFew.byStep[2].length > 0);
 
   const tooMany = planner.validateAnswers(baseAnswers({
-    focusDomainIds: ['money', 'health', 'career', 'fun', 'home']
+    focusDomainIds: ['money', 'health', 'career', 'fun', 'mind']
   }));
   assert.equal(tooMany.valid, false);
   assert.ok(tooMany.byStep[2][0].includes('Cap'));

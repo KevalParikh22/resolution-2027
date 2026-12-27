@@ -174,6 +174,44 @@
     return null;
   }
 
+  // Puts a group heading (Work, Relationships, Health, Fun) before each group's first item.
+  function withGroupHeads(nodes) {
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var g = DATA.DOMAINS[i].group;
+      if (g && (i === 0 || DATA.DOMAINS[i - 1].group !== g)) {
+        out.push(el('div', { className: 'area-group-head', text: g }));
+      }
+      out.push(nodes[i]);
+    }
+    return out;
+  }
+
+  // Drops areas that no longer exist (e.g. Home) and choices that moved to another area.
+  function migrateAnswers(a) {
+    var valid = function (id) { return Boolean(getDomain(id)); };
+    a.focusDomainIds = a.focusDomainIds.filter(valid);
+    if (!valid(a.anchorDomainId)) a.anchorDomainId = a.focusDomainIds[0];
+    a.ownActions = a.ownActions.map(function (act) {
+      if (act && act.domainId && act.domainId !== 'general' && !valid(act.domainId)) act.domainId = 'general';
+      return act;
+    });
+    for (var id in a.domainConfigs) {
+      if (!Object.prototype.hasOwnProperty.call(a.domainConfigs, id)) continue;
+      var d = getDomain(id);
+      var cfg = a.domainConfigs[id];
+      if (!d || !cfg) { delete a.domainConfigs[id]; continue; }
+      var fresh = createDefaultDomainConfig(d);
+      var has = function (list, x) { return list.some(function (item) { return item.id === x; }); };
+      if (!has(d.stages, cfg.stageId)) cfg.stageId = fresh.stageId;
+      if (cfg.presetId !== 'custom' && !has(d.presets, cfg.presetId)) cfg.presetId = fresh.presetId;
+      var fr = (Array.isArray(cfg.frictionIds) ? cfg.frictionIds : [cfg.frictionId]).filter(function (x) { return has(d.frictions, x); });
+      cfg.frictionIds = fr.length ? fr : fresh.frictionIds;
+      cfg.frictionId = cfg.frictionIds[0];
+    }
+    return a;
+  }
+
   function ensureDomainConfig(domainId) {
     if (!state.answers.domainConfigs[domainId]) {
       var d = getDomain(domainId);
@@ -594,7 +632,7 @@
             'Now each area: how satisfied are you today (1–10)? Then mark if it ',
             el('strong', { text: '↓ got worse' }), ', ', el('strong', { text: '→ stayed the same' }), ' or ', el('strong', { text: '↑ got better' }), ' in 2026.'
           ]),
-          el('div', { className: 'slider-list' }, rows)
+          el('div', { className: 'slider-list' }, withGroupHeads(rows))
         ]),
         el('aside', { className: 'panel radar-sticky' }, [
           el('div', { className: 'section-top', style: 'margin-bottom:6px;' }, [
@@ -725,7 +763,7 @@
         })
       ]),
       renderErrors(),
-      el('div', { className: 'focus-grid' }, cards),
+      el('div', { className: 'focus-grid' }, withGroupHeads(cards)),
       el('div', { className: 'step-footer' }, [
         el('button', { type: 'button', className: 'btn', text: '← Back', onClick: function () { goToStep('pulse'); } }),
         el('button', {
@@ -1352,7 +1390,7 @@
       ]),
       el('div', { className: 'pr-stats' }, [
         stat('Overall score', plan.balance.currentAvg + ' → ' + plan.balance.targetAvg, '+' + plan.balance.deltaAvg + ' point goal'),
-        stat('Focus areas', plan.meta.focusCount + ' of 9', 'Top: ' + plan.meta.anchorLabel),
+        stat('Focus areas', plan.meta.focusCount + ' of ' + DATA.DOMAINS.length, 'Top: ' + plan.meta.anchorLabel),
         stat('Priorities', String(plan.items.length), 'P1 ' + plan.tierCounts.P1 + ' · P2 ' + plan.tierCounts.P2 + ' · P3 ' + plan.tierCounts.P3),
         stat('Weekly time', plan.meta.weeklyHours, plan.meta.pace + ' pace')
       ]),
@@ -1706,7 +1744,7 @@
         ]),
         el('div', { className: 'kpi-card' }, [
           el('div', { className: 'kpi-label', text: 'Focus Areas' }),
-          el('div', { className: 'kpi-value tabular', text: plan.meta.focusCount + ' of 9' }),
+          el('div', { className: 'kpi-value tabular', text: plan.meta.focusCount + ' of ' + DATA.DOMAINS.length }),
           el('div', { className: 'kpi-sub', text: 'Top: ' + plan.meta.anchorLabel.split(' ')[0] })
         ]),
         el('div', { className: 'kpi-card' }, [
@@ -1847,7 +1885,7 @@
     welcomeTimer = setInterval(function () { countdownNode.textContent = countdownText(); }, 60000);
 
     var stepLines = [
-      'Rate 9 life areas in 2 minutes',
+      'Rate ' + DATA.DOMAINS.length + ' life areas in 2 minutes',
       'Choose the 3–4 that matter most',
       'One clear goal and your why',
       'Fit the plan to your real week',
@@ -1911,7 +1949,15 @@
       if (!Array.isArray(state.answers.blockers)) state.answers.blockers = [];
       if (!Array.isArray(state.answers.ownActions)) state.answers.ownActions = [];
       if (!state.answers.domainConfigs) state.answers.domainConfigs = {};
+      migrateAnswers(state.answers);
       state.answers.focusDomainIds.forEach(ensureDomainConfig);
+    }
+    var planStale = saved.plan && Array.isArray(saved.plan.playbooks) && saved.plan.playbooks.some(function (pb) { return !getDomain(pb.domainId); });
+    if (planStale) {
+      // Built with the old 9 areas: send them back to the area picker to rebuild.
+      saved.plan = null;
+      saved.view = 'step';
+      saved.stepId = 'focus';
     }
     if (saved.plan && Array.isArray(saved.plan.items) && Array.isArray(saved.plan.playbooks)) {
       state.plan = saved.plan;

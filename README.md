@@ -5,7 +5,7 @@ A clean, offline-friendly, zero-dependency 2027 strategy dashboard built with va
 ## How It Works (welcome → 4 short steps → your 2027 plan)
 
 0. **Welcome:** A New Year welcome screen with a countdown to 1 Jan 2027 and the steps at a glance. Returning visitors can continue where they left off.
-1. **Your Year:** Rate all 9 life areas from 1 to 10 and mark whether each got worse, stayed the same or got better in 2026. A live **Wheel of Life** updates as you go.
+1. **Your Year:** Rate all 10 life areas from 1 to 10 and mark whether each got worse, stayed the same or got better in 2026. A live **Wheel of Life** updates as you go.
 2. **Pick Focus:** Choose **3–4 areas** to work on (the app suggests your lowest or slipping ones) and star your **#1 priority**.
 3. **Your Goals:** For each area, pick where you are today, your main goal, an optional specific target (e.g. *"Save 4 months of expenses by Nov"*), **why it matters to you**, and **up to 2 things that usually get in the way**.
 4. **Your Time:** Set your weekly hours, pace, number of suggested priorities (10–12), strengths and blockers, and **add your own actions** (up to 20 actions in total).
@@ -15,17 +15,12 @@ A clean, offline-friendly, zero-dependency 2027 strategy dashboard built with va
 
 Each suggested action starts with a natural quarter (habits early, milestones late). The planner then spreads them evenly, so 12 actions become 3 per quarter (10 become 3/3/2/2). An action only moves later than its natural quarter, never earlier, unless no later quarter has room. Your own actions stay in the quarter you picked.
 
-## 9 Life Domains
+## 10 Life Areas in 4 Groups
 
-- Career or Business
-- Money / Finances
-- Health (Physical & Mental)
-- Family & Friends
-- Romance / Relationships
-- Personal Growth
-- Fun & Recreation (travel, hobbies, play)
-- Physical Environment / Home
-- Spirituality, Purpose & Community *(optional)*
+- **Work:** Mission (career or business), Money, Growth
+- **Relationships:** Romance, Family, Friends
+- **Health:** Body, Mind, Soul (purpose & spirituality)
+- **Fun:** travel, hobbies, play
 
 ## Run Locally
 
@@ -47,7 +42,7 @@ node --test tests/planner.test.js
 
 - `index.html` — Sidebar workspace shell and mobile header
 - `styles.css` — New Year 2027 theme (midnight navy, gold, cream), welcome screen, responsive layout, and `@media print` stylesheet
-- `data/presets.js` — 9 domains with stages, frictions (*Stop Doing* + tactical fixes), and concrete playbooks
+- `data/presets.js` — 10 life areas with stages, frictions (*Stop Doing* + tactical fixes), and concrete playbooks
 - `js/charts.js` — Pure SVG Wheel of Life radar chart (single & dual-overlay modes)
 - `js/planner.js` — Area suggestions, score math, per-area plans, Q1–Q4 timeline, and priority ranking
 - `js/export.js` — Escaped Markdown export (Wheel table, playbooks, roadmap, numbered priority actions)
