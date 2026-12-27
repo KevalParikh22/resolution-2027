@@ -378,7 +378,7 @@
     var pace = answers.pace === 'ambitious' ? 'ambitious' : 'steady';
     var targetCount = clamp(Number(answers.targetCount) || defaultTargetCount(focusIds.length), 10, 12);
     var balance = computeBalanceStats(answers.domainRatings, focusIds);
-    var recs = recommendFocusDomains(answers.domainRatings, 9);
+    var recs = recommendFocusDomains(answers.domainRatings, DATA.DOMAINS.length);
     var recReasonMap = {};
     var i;
     for (i = 0; i < recs.length; i++) {

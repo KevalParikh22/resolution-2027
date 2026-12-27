@@ -113,9 +113,10 @@
   var DOMAINS = [
     {
       id: 'career',
-      label: 'Career or Business',
-      shortLabel: 'Career/Biz',
-      tag: 'CAR',
+      label: 'Mission (Career or Business)',
+      shortLabel: 'Mission',
+      group: 'Work',
+      tag: 'MSN',
       description: 'Role growth, high-leverage skills, revenue, or business systems.',
       defaultScore: 6,
       stages: [
@@ -271,6 +272,7 @@
       id: 'money',
       label: 'Money / Finances',
       shortLabel: 'Money',
+      group: 'Work',
       tag: 'FIN',
       description: 'Cash buffer, debt freedom, automated investing, and saving discipline.',
       defaultScore: 6,
@@ -402,367 +404,10 @@
       ]
     },
     {
-      id: 'health',
-      label: 'Health (Physical & Mental)',
-      shortLabel: 'Health',
-      tag: 'HLT',
-      description: 'Strength, cardio, nutrition, sleep, checkups, and mental calm.',
-      defaultScore: 6,
-      stages: [
-        { id: 'low-energy', label: 'Low energy / inconsistent', hint: '0–1 active days, tired often' },
-        { id: 'restarting', label: 'Restarting (1–2 days/wk)', hint: 'Motivated, habit still fragile' },
-        { id: 'steady', label: 'Active (3+ days/wk)', hint: 'Routine exists, refining results' },
-        { id: 'strong', label: 'Strong, protecting balance', hint: 'Maintaining performance & calm' }
-      ],
-      frictions: [
-        {
-          id: 'all-or-nothing',
-          label: 'All-or-nothing workouts',
-          quote: 'If I miss one workout, I quit for weeks',
-          stopDoing: 'Skipping training completely whenever you miss your ideal 60-minute slot.',
-          tacticalFix: 'Keep a 20-minute minimum workout ready so busy days never break momentum.'
-        },
-        {
-          id: 'poor-sleep',
-          label: 'Late nights draining next day',
-          quote: 'I stay up late and pay for it next day',
-          stopDoing: 'Letting evening scrolling silently push bedtime back by 60–90 minutes.',
-          tacticalFix: 'Set a firm 45-minute wind-down alarm and charge your phone outside reach.'
-        },
-        {
-          id: 'diet-drift',
-          label: 'Stress eating / random takeout',
-          quote: 'When I\'m stressed, I order whatever is easy',
-          stopDoing: 'Relying on willpower at 8 PM when hungry with nothing healthy prepped.',
-          tacticalFix: 'Keep 5 fast protein-first weeknight meals stocked so good choices take <15 min.'
-        },
-        {
-          id: 'stress-overload',
-          label: 'Chronic desk tension & mental load',
-          quote: 'My shoulders and head are always tense',
-          stopDoing: 'Working straight through lunch with zero outdoor light or breathing breaks.',
-          tacticalFix: 'Anchor a 10-minute post-lunch outdoor walk without headphones every weekday.'
-        }
-      ],
-      presets: [
-        {
-          id: 'hlt-strength',
-          label: 'Build consistent strength & physique',
-          summary: 'Train 3–4× weekly with clear progression and joint safety.',
-          targetPlaceholder: 'e.g. 3 strength sessions/wk for 40+ weeks',
-          effort: 'medium',
-          strengthMatches: ['consistency', 'resilience'],
-          stopDoing: 'Switching workout routines every 2 weeks instead of progressing on core lifts.',
-          successMetric: '3 strength sessions/week completed consistently + measurable strength gains.',
-          firstWeekMove: 'Pick 3 fixed calendar slots this week and stick to one simple full-body program.',
-          quarterPlan: {
-            q1: 'Lock 3 consistent weekly slots and log 4–5 core compound movements.',
-            q2: 'Add small steady weight or rep increases every 2–3 weeks + 1 lighter week.',
-            q3: 'Pair training with 7,500+ daily steps and protein-first main meals.',
-            q4: 'Test one proud strength benchmark while entering 2028 pain-free.'
-          },
-          actions: [
-            { id: 'hlt-st-1', quarter: 'Q1', kind: 'foundation', headline: 'Follow one balanced 3-day strength plan on fixed calendar slots for 12 weeks.', cadence: '3× weekly · 45 min', metric: '36 sessions in Q1' },
-            { id: 'hlt-st-2', quarter: 'Q2', kind: 'execution', headline: 'Track reps/load on 4 key lifts and take 1 lighter recovery week every 7 weeks.', cadence: 'Per workout · 2 min', metric: 'Steady strength gains' },
-            { id: 'hlt-st-3', quarter: 'Q3', kind: 'milestone', headline: 'Complete one personal strength milestone (first pull-up, PR, or 40-wk streak).', cadence: 'Q3–Q4 · Target', metric: '1 concrete PR hit' }
-          ]
-        },
-        {
-          id: 'hlt-cardio',
-          label: 'Build cardio stamina & endurance',
-          summary: 'Upgrade heart health, energy, and running/cycling ease.',
-          targetPlaceholder: 'e.g. Run a steady 5K under 30 min in Q3',
-          effort: 'medium',
-          strengthMatches: ['consistency', 'resilience'],
-          stopDoing: 'Going all-out on every run/ride and quitting when it feels miserable.',
-          successMetric: '150+ weekly minutes of enjoyable aerobic work + 1 finished event or distance.',
-          firstWeekMove: 'Do two easy 25-minute conversational-pace walks or jogs and pick a target event.',
-          quarterPlan: {
-            q1: 'Build an easy 3×/week stamina habit (pace you can still talk at).',
-            q2: 'Add one longer weekend session and pick a realistic Q3/Q4 distance.',
-            q3: 'Add 1 slightly faster session a week while keeping joints comfortable.',
-            q4: 'Complete your target 5K, 10K, hike, or ride feeling strong and uninjured.'
-          },
-          actions: [
-            { id: 'hlt-ca-1', quarter: 'Q1', kind: 'foundation', headline: 'Complete 3 easy conversational-pace cardio sessions weekly to build stamina.', cadence: '3× weekly · 30 min', metric: '150+ active min/wk' },
-            { id: 'hlt-ca-2', quarter: 'Q2', kind: 'execution', headline: 'Add one weekend long session plus 10-min ankle/hip mobility post-workout.', cadence: 'Weekly · Weekend', metric: 'Pain-free volume bump' },
-            { id: 'hlt-ca-3', quarter: 'Q3', kind: 'milestone', headline: 'Register for and finish one concrete endurance target (5K, 10K, trek, or ride).', cadence: 'Q3–Q4 · Event', metric: '1 event finished' }
-          ]
-        },
-        {
-          id: 'hlt-recomp',
-          label: 'Lean fitness & sustainable nutrition',
-          summary: 'Improve body composition and energy without punishing crash diets.',
-          targetPlaceholder: 'e.g. Lose 6 kg steadily while keeping strength',
-          effort: 'medium',
-          strengthMatches: ['budget-discipline', 'consistency', 'analytical'],
-          stopDoing: 'Starting extreme low-calorie diets that trigger rebound binges every month.',
-          successMetric: 'Steady waist/weight trend down, strong workouts, and 80/20 food consistency.',
-          firstWeekMove: 'Stock 5 simple high-protein breakfasts/dinners and record a calm starting baseline.',
-          quarterPlan: {
-            q1: 'Establish 3× strength, 7.5K+ daily steps, and protein at 2 main meals daily.',
-            q2: 'Trim liquid calories and unplanned snacks; review bi-weekly waist trend.',
-            q3: 'Hold sustainable pace through travel using simple protein + walk defaults.',
-            q4: 'Transition calmly into athletic maintenance rather than rebounding.'
-          },
-          actions: [
-            { id: 'hlt-rc-1', quarter: 'Q1', kind: 'foundation', headline: 'Build 5 repeatable high-protein weeknight meals and hit a daily step floor.', cadence: 'Daily meals + steps', metric: '7,500–10K steps/day' },
-            { id: 'hlt-rc-2', quarter: 'Q2', kind: 'execution', headline: 'Pair 3× strength training with bi-weekly trend checks (ignore single-day scale).', cadence: 'Bi-weekly · 5 min', metric: 'Consistent trend line' },
-            { id: 'hlt-rc-3', quarter: 'Q4', kind: 'milestone', headline: 'Consolidate target body composition into an easy, maintainable 80/20 routine.', cadence: 'Q4 · Sustain', metric: 'Maintenance locked' }
-          ]
-        },
-        {
-          id: 'hlt-sleep-calm',
-          label: 'Fix sleep, checkups & mental calm',
-          summary: 'Restore daily baseline energy, health numbers, and calm focus.',
-          targetPlaceholder: 'e.g. 7.5h sleep 6 nights/wk + annual labs',
-          effort: 'light',
-          strengthMatches: ['consistency', 'resilience', 'analytical'],
-          stopDoing: 'Postponing overdue doctor/dental checks and sacrificing sleep for late scrolling.',
-          successMetric: 'Consistent sleep window + all annual labs done + calmer daily stress load.',
-          firstWeekMove: 'Book overdue annual bloodwork/dental visits and set a 45-min bedtime alarm.',
-          quarterPlan: {
-            q1: 'Clear overdue preventive labs/dental checks and lock a 30-min bedtime window.',
-            q2: 'Act on 1–2 flagged lab/doctor notes with simple daily hydration or food habits.',
-            q3: 'Protect a daily 10-min morning daylight or screen-free outdoor walk.',
-            q4: 'Compare energy and stress against Q1 baseline and pre-book 2028 checkups.'
-          },
-          actions: [
-            { id: 'hlt-sc-1', quarter: 'Q1', kind: 'foundation', headline: 'Complete annual physical, blood panel, dental, and eye checks in Q1.', cadence: 'Q1 · Schedule once', metric: 'All baseline labs saved' },
-            { id: 'hlt-sc-2', quarter: 'Q1', kind: 'execution', headline: 'Protect a consistent 7.5h sleep window with phone docked out of reach nightly.', cadence: '5–6 nights / week', metric: 'Steady wake time' },
-            { id: 'hlt-sc-3', quarter: 'Q2', kind: 'milestone', headline: 'Add one 10-min screen-free reset walk or breath pause daily to lower stress.', cadence: 'Daily · 10 min', metric: 'Afternoon energy steady' }
-          ]
-        }
-      ]
-    },
-    {
-      id: 'family',
-      label: 'Family & Friends',
-      shortLabel: 'Family',
-      tag: 'FAM',
-      description: 'Parents, siblings, close friendships, and showing up consistently.',
-      defaultScore: 7,
-      stages: [
-        { id: 'drifting', label: 'Drifting from busy weeks', hint: 'Months slip between real talks' },
-        { id: 'distracted', label: 'In touch, often distracted', hint: 'Present physically, mind elsewhere' },
-        { id: 'warm', label: 'Close, wanting traditions', hint: 'Good bond, want deeper memories' },
-        { id: 'boundaries', label: 'Need kinder boundaries', hint: 'Giving a lot, feeling drained' }
-      ],
-      frictions: [
-        {
-          id: 'calendar-drift',
-          label: 'Waiting for free time to call',
-          quote: 'I\'ll call them when things calm down',
-          stopDoing: 'Assuming "I will call when work slows down" actually happens.',
-          tacticalFix: 'Lock one repeating weekly catch-up slot directly on your calendar.'
-        },
-        {
-          id: 'phone-presence',
-          label: 'Half-listening with phone nearby',
-          quote: 'I\'m there, but my phone has half my attention',
-          stopDoing: 'Checking notifications during dinners or family conversations.',
-          tacticalFix: 'Leave your phone charging in another room during key meals and visits.'
-        },
-        {
-          id: 'over-hosting',
-          label: 'Perfectionism stopping meetups',
-          quote: 'I wait until I can host it perfectly',
-          stopDoing: 'Delaying invites until your home or schedule feels spotless.',
-          tacticalFix: 'Host casual coffee, walk, or simple potluck hangouts with zero fuss.'
-        },
-        {
-          id: 'no-boundaries',
-          label: 'Saying yes then feeling resentful',
-          quote: 'I say yes, then quietly resent it',
-          stopDoing: 'Overcommitting to draining favors out of guilt.',
-          tacticalFix: 'Pause 24 hours before big commitments and state warmly what you can do.'
-        }
-      ],
-      presets: [
-        {
-          id: 'fam-rhythm',
-          label: 'Protect a steady weekly catch-up rhythm',
-          summary: 'Make time for key family and friends before months vanish.',
-          targetPlaceholder: 'e.g. 1 real call/visit per week + 2 trips home',
-          effort: 'light',
-          strengthMatches: ['consistency', 'communication'],
-          stopDoing: 'Relying only on quick forwarded memes or holiday messages to stay close.',
-          successMetric: '50+ meaningful real calls/meetups with your inner circle across 2027.',
-          firstWeekMove: 'List your top 6–8 people and put this Sunday’s first call on the calendar.',
-          quarterPlan: {
-            q1: 'Set your rotating inner-circle list and calendar all key birthdays/milestones.',
-            q2: 'Keep weekly calls steady and lock one meaningful in-person visit.',
-            q3: 'Revive contact with 2–3 older friends you genuinely miss.',
-            q4: 'Close the year with a warm shared gathering or simple family tradition.'
-          },
-          actions: [
-            { id: 'fam-rh-1', quarter: 'Q1', kind: 'foundation', headline: 'Put all key family/friend milestones on calendar + rotate 1 real call weekly.', cadence: 'Weekly · 30 min', metric: '1 real chat / week' },
-            { id: 'fam-rh-2', quarter: 'Q2', kind: 'execution', headline: 'Keep family meals and visits strictly phone-free with undivided listening.', cadence: 'Daily / visits', metric: 'Zero table scrolling' },
-            { id: 'fam-rh-3', quarter: 'Q3', kind: 'milestone', headline: 'Plan 2 intentional in-person visits or reunions before calendars fill up.', cadence: 'Q2–Q4 · Scheduled', metric: '2 real visits locked' }
-          ]
-        },
-        {
-          id: 'fam-reconnect',
-          label: 'Reconnect & host warm gatherings',
-          summary: 'Revive valued friendships and become a calm connector.',
-          targetPlaceholder: 'e.g. Host 4 simple dinners + reconnect with 6 friends',
-          effort: 'light',
-          strengthMatches: ['networking', 'communication', 'creative'],
-          stopDoing: 'Sending vague "we should catch up soon" texts with no actual date.',
-          successMetric: '4 relaxed gatherings hosted and 6+ distant friendships revived.',
-          firstWeekMove: 'Message 2 friends you miss with two specific coffee/walk time options.',
-          quarterPlan: {
-            q1: 'Shortlist 6 people to reconnect with and host 1 low-stress coffee or meal.',
-            q2: 'Meet 2 revived friends in person and keep 2 go-to easy hosting menus.',
-            q3: 'Lock a seasonal gathering date at the end of the previous meetup.',
-            q4: 'Host one warm year-end dinner or outdoor outing anchoring your circle.'
-          },
-          actions: [
-            { id: 'fam-rc-1', quarter: 'Q1', kind: 'foundation', headline: 'Message 1 distant friend monthly with a concrete date/time instead of vague texts.', cadence: 'Monthly · 10 min', metric: '6+ friends revived' },
-            { id: 'fam-rc-2', quarter: 'Q2', kind: 'execution', headline: 'Host one relaxed, no-fuss meal or outing each quarter (potluck or cafe).', cadence: 'Quarterly · 2 hrs', metric: '4 gatherings hosted' },
-            { id: 'fam-rc-3', quarter: 'Q4', kind: 'milestone', headline: 'Establish one repeatable annual tradition your circle looks forward to.', cadence: 'Q4 · Anchor event', metric: '1 yearly tradition' }
-          ]
-        },
-        {
-          id: 'fam-boundaries',
-          label: 'Show up with kind, healthy boundaries',
-          summary: 'Stay deeply caring without draining yourself or simmering quietly.',
-          targetPlaceholder: 'e.g. Clear weekend rest & honest check-ins',
-          effort: 'light',
-          strengthMatches: ['communication', 'resilience'],
-          stopDoing: 'Over-explaining, rescuing every problem, or hiding exhaustion behind forced yeses.',
-          successMetric: 'Fewer resentment spikes and calmer, mutually respectful family rhythms.',
-          firstWeekMove: 'Identify 1 recurring obligation that drains you and write a warm, short boundary.',
-          quarterPlan: {
-            q1: 'Adopt a 24-hour pause before agreeing to major favors or weekend requests.',
-            q2: 'Address one repeating friction calmly with clear expectations.',
-            q3: 'Invest more time with mutual energizers; protect recovery space.',
-            q4: 'Review which relationships felt warmer once expectations turned honest.'
-          },
-          actions: [
-            { id: 'fam-bd-1', quarter: 'Q1', kind: 'foundation', headline: 'Pause 24 hours before saying yes to major favors or packed weekend asks.', cadence: 'Ongoing rule', metric: 'Zero guilt-driven yeses' },
-            { id: 'fam-bd-2', quarter: 'Q2', kind: 'execution', headline: 'Have one calm, honest expectation conversation where friction keeps repeating.', cadence: 'Q2 · 1 chat', metric: 'Expectations clarified' },
-            { id: 'fam-bd-3', quarter: 'Q3', kind: 'milestone', headline: 'Protect 1 family/friend-free recharge slot weekly so giving stays warm.', cadence: 'Weekly · Protected', metric: 'Energy stays sustainable' }
-          ]
-        }
-      ]
-    },
-    {
-      id: 'relationships',
-      label: 'Romance / Relationships',
-      shortLabel: 'Romance',
-      tag: 'REL',
-      description: 'Partner closeness, quality time, honest talks, or intentional dating.',
-      defaultScore: 6,
-      stages: [
-        { id: 'dating', label: 'Single / dating intentionally', hint: 'Seeking genuine values fit' },
-        { id: 'busy-couple', label: 'Busy couple, less spark', hint: 'Routines crowded quality time' },
-        { id: 'friction', label: 'Good bond, recurring friction', hint: 'Want smoother, honest talks' },
-        { id: 'strong-pair', label: 'Strong, building future', hint: 'Aligning next-year vision' }
-      ],
-      frictions: [
-        {
-          id: 'leftover-time',
-          label: 'Giving each other leftover energy',
-          quote: 'We only get each other when we\'re tired',
-          stopDoing: 'Only connecting after chores, late work, and exhausted scrolling.',
-          tacticalFix: 'Book one sacred phone-free date block before the rest of the week fills up.'
-        },
-        {
-          id: 'avoided-talks',
-          label: 'Letting small hurts pile up',
-          quote: 'I let small hurts slide until they pile up',
-          stopDoing: 'Staying quiet for weeks then exploding over something tiny.',
-          tacticalFix: 'Hold one calm 20-min weekly check-in to clear small friction kindly.'
-        },
-        {
-          id: 'app-burnout',
-          label: 'Endless swiping / low-fit dating',
-          quote: 'I swipe for hours and nothing fits',
-          stopDoing: 'Spending hours on apps hoping chemistry magically fixes misaligned values.',
-          tacticalFix: 'Cap app time at 20 min/day and show up to 1–2 real-world communities.'
-        },
-        {
-          id: 'all-logistics',
-          label: 'Talking only bills and errands',
-          quote: 'We only talk about bills and errands',
-          stopDoing: 'Turning every dinner into a household admin meeting.',
-          tacticalFix: 'Ban logistics talk during the first hour of date nights.'
-        }
-      ],
-      presets: [
-        {
-          id: 'rel-dates',
-          label: 'Protect regular quality & date rituals',
-          summary: 'Make closeness intentional instead of an afterthought.',
-          targetPlaceholder: 'e.g. Bi-weekly date night + 2 weekend escapes',
-          effort: 'light',
-          strengthMatches: ['consistency', 'creative'],
-          stopDoing: 'Treating phone-scrolling on the same couch as real quality time.',
-          successMetric: 'Regular phone-free dates + 2 planned mini-escapes across 2027.',
-          firstWeekMove: 'Pick a shared date idea and lock the next two calendar slots right now.',
-          quarterPlan: {
-            q1: 'Create a 12-item simple date list and protect a weekly/bi-weekly slot.',
-            q2: 'Add one 10-min weekday catch-up ritual (tea/walk) with zero chores talk.',
-            q3: 'Take one planned overnight getaway focused on rest and laughter.',
-            q4: 'Review favorite shared moments and dream up 2028 plans together.'
-          },
-          actions: [
-            { id: 'rel-dt-1', quarter: 'Q1', kind: 'foundation', headline: 'Put a recurring phone-free date block on the calendar with zero logistics talk.', cadence: 'Bi-weekly · 2 hrs', metric: '24+ real dates in 2027' },
-            { id: 'rel-dt-2', quarter: 'Q2', kind: 'execution', headline: 'Anchor one 10-min screen-free daily check-in walk or tea together.', cadence: 'Weekdays · 10 min', metric: 'Daily warm touchpoint' },
-            { id: 'rel-dt-3', quarter: 'Q3', kind: 'milestone', headline: 'Plan 1–2 unhurried overnight escapes purely for recharging together.', cadence: 'Q2 & Q4 · Escapes', metric: '2 trips taken' }
-          ]
-        },
-        {
-          id: 'rel-communication',
-          label: 'Build smoother, deeper communication',
-          summary: 'Feel heard faster, repair cleanly, and grow genuine trust.',
-          targetPlaceholder: 'e.g. Weekly 20-min sync + quick repair rule',
-          effort: 'light',
-          strengthMatches: ['communication', 'resilience'],
-          stopDoing: 'Expecting your partner to mind-read unspoken needs or arguing while flooded.',
-          successMetric: 'Zero lingering cold shoulders; weekly honest syncs feel natural and calm.',
-          firstWeekMove: 'Agree on one gentle 20-min weekly check-in question: "What felt good or heavy?"',
-          quarterPlan: {
-            q1: 'Start weekly 20-min calm syncs with one appreciation + one small request.',
-            q2: 'Practice a 20-min breather rule whenever talks get tense—always revisit.',
-            q3: 'Align openly on shared 2027–2029 priorities (money, home, family, rest).',
-            q4: 'Reflect on how repair speed and emotional safety improved over the year.'
-          },
-          actions: [
-            { id: 'rel-cm-1', quarter: 'Q1', kind: 'foundation', headline: 'Run a calm 20-min weekly sync: 1 appreciation, 1 friction cleared early.', cadence: 'Weekly · 20 min', metric: 'Small issues stay small' },
-            { id: 'rel-cm-2', quarter: 'Q2', kind: 'execution', headline: 'Adopt a shared pause-and-return rule for heated talks to protect respect.', cadence: 'As needed', metric: 'Cleaner conflict repair' },
-            { id: 'rel-cm-3', quarter: 'Q3', kind: 'milestone', headline: 'Sync quarterly on shared money, travel, and personal-space expectations.', cadence: 'Quarterly · 30 min', metric: 'Aligned shared roadmap' }
-          ]
-        },
-        {
-          id: 'rel-dating',
-          label: 'Date intentionally without burnout',
-          summary: 'Meet aligned people calmly with clarity on your core values.',
-          targetPlaceholder: 'e.g. 2 real-world meetups/mo + values clarity',
-          effort: 'medium',
-          strengthMatches: ['communication', 'resilience', 'consistency'],
-          stopDoing: 'Over-investing in mixed signals or spending late nights doom-swiping.',
-          successMetric: 'Grounded dating rhythm built around real-world spaces and clear values.',
-          firstWeekMove: 'Write 3 character non-negotiables and set a calm 20-min daily app cap.',
-          quarterPlan: {
-            q1: 'Clarify core values, refresh honest profile, and join 1 real-world interest group.',
-            q2: 'Keep first dates short and low-pressure (coffee/walk) to assess fit cleanly.',
-            q3: 'Take guilt-free recharge breaks whenever energy dips; stay consistent offline.',
-            q4: 'Invest deeply only where mutual warmth, respect, and effort show up.'
-          },
-          actions: [
-            { id: 'rel-di-1', quarter: 'Q1', kind: 'foundation', headline: 'Write 3 character non-negotiables and cap dating apps at 20 min/day.', cadence: 'Daily boundary', metric: 'Values-led filtering' },
-            { id: 'rel-di-2', quarter: 'Q2', kind: 'execution', headline: 'Show up to 1–2 real-world clubs, events, or friend introductions monthly.', cadence: 'Monthly · Offline', metric: 'Organic connections' },
-            { id: 'rel-di-3', quarter: 'Q3', kind: 'milestone', headline: 'Default to short coffee/walk first dates and release mixed signals early.', cadence: 'Ongoing rule', metric: 'High energy preserved' }
-          ]
-        }
-      ]
-    },
-    {
       id: 'growth',
       label: 'Personal Growth',
       shortLabel: 'Growth',
+      group: 'Work',
       tag: 'GRW',
       description: 'Focus, reading, daily boundaries, learning, and clear thinking.',
       defaultScore: 6,
@@ -872,9 +517,710 @@
       ]
     },
     {
+      id: 'relationships',
+      label: 'Romance & Partner',
+      shortLabel: 'Romance',
+      group: 'Relationships',
+      tag: 'REL',
+      description: 'Partner closeness, quality time, honest talks, or intentional dating.',
+      defaultScore: 6,
+      stages: [
+        { id: 'dating', label: 'Single / dating intentionally', hint: 'Seeking genuine values fit' },
+        { id: 'busy-couple', label: 'Busy couple, less spark', hint: 'Routines crowded quality time' },
+        { id: 'friction', label: 'Good bond, recurring friction', hint: 'Want smoother, honest talks' },
+        { id: 'strong-pair', label: 'Strong, building future', hint: 'Aligning next-year vision' }
+      ],
+      frictions: [
+        {
+          id: 'leftover-time',
+          label: 'Giving each other leftover energy',
+          quote: 'We only get each other when we\'re tired',
+          stopDoing: 'Only connecting after chores, late work, and exhausted scrolling.',
+          tacticalFix: 'Book one sacred phone-free date block before the rest of the week fills up.'
+        },
+        {
+          id: 'avoided-talks',
+          label: 'Letting small hurts pile up',
+          quote: 'I let small hurts slide until they pile up',
+          stopDoing: 'Staying quiet for weeks then exploding over something tiny.',
+          tacticalFix: 'Hold one calm 20-min weekly check-in to clear small friction kindly.'
+        },
+        {
+          id: 'app-burnout',
+          label: 'Endless swiping / low-fit dating',
+          quote: 'I swipe for hours and nothing fits',
+          stopDoing: 'Spending hours on apps hoping chemistry magically fixes misaligned values.',
+          tacticalFix: 'Cap app time at 20 min/day and show up to 1–2 real-world communities.'
+        },
+        {
+          id: 'all-logistics',
+          label: 'Talking only bills and errands',
+          quote: 'We only talk about bills and errands',
+          stopDoing: 'Turning every dinner into a household admin meeting.',
+          tacticalFix: 'Ban logistics talk during the first hour of date nights.'
+        }
+      ],
+      presets: [
+        {
+          id: 'rel-dates',
+          label: 'Protect regular quality & date rituals',
+          summary: 'Make closeness intentional instead of an afterthought.',
+          targetPlaceholder: 'e.g. Bi-weekly date night + 2 weekend escapes',
+          effort: 'light',
+          strengthMatches: ['consistency', 'creative'],
+          stopDoing: 'Treating phone-scrolling on the same couch as real quality time.',
+          successMetric: 'Regular phone-free dates + 2 planned mini-escapes across 2027.',
+          firstWeekMove: 'Pick a shared date idea and lock the next two calendar slots right now.',
+          quarterPlan: {
+            q1: 'Create a 12-item simple date list and protect a weekly/bi-weekly slot.',
+            q2: 'Add one 10-min weekday catch-up ritual (tea/walk) with zero chores talk.',
+            q3: 'Take one planned overnight getaway focused on rest and laughter.',
+            q4: 'Review favorite shared moments and dream up 2028 plans together.'
+          },
+          actions: [
+            { id: 'rel-dt-1', quarter: 'Q1', kind: 'foundation', headline: 'Put a recurring phone-free date block on the calendar with zero logistics talk.', cadence: 'Bi-weekly · 2 hrs', metric: '24+ real dates in 2027' },
+            { id: 'rel-dt-2', quarter: 'Q2', kind: 'execution', headline: 'Anchor one 10-min screen-free daily check-in walk or tea together.', cadence: 'Weekdays · 10 min', metric: 'Daily warm touchpoint' },
+            { id: 'rel-dt-3', quarter: 'Q3', kind: 'milestone', headline: 'Plan 1–2 unhurried overnight escapes purely for recharging together.', cadence: 'Q2 & Q4 · Escapes', metric: '2 trips taken' }
+          ]
+        },
+        {
+          id: 'rel-communication',
+          label: 'Build smoother, deeper communication',
+          summary: 'Feel heard faster, repair cleanly, and grow genuine trust.',
+          targetPlaceholder: 'e.g. Weekly 20-min sync + quick repair rule',
+          effort: 'light',
+          strengthMatches: ['communication', 'resilience'],
+          stopDoing: 'Expecting your partner to mind-read unspoken needs or arguing while flooded.',
+          successMetric: 'Zero lingering cold shoulders; weekly honest syncs feel natural and calm.',
+          firstWeekMove: 'Agree on one gentle 20-min weekly check-in question: "What felt good or heavy?"',
+          quarterPlan: {
+            q1: 'Start weekly 20-min calm syncs with one appreciation + one small request.',
+            q2: 'Practice a 20-min breather rule whenever talks get tense—always revisit.',
+            q3: 'Align openly on shared 2027–2029 priorities (money, home, family, rest).',
+            q4: 'Reflect on how repair speed and emotional safety improved over the year.'
+          },
+          actions: [
+            { id: 'rel-cm-1', quarter: 'Q1', kind: 'foundation', headline: 'Run a calm 20-min weekly sync: 1 appreciation, 1 friction cleared early.', cadence: 'Weekly · 20 min', metric: 'Small issues stay small' },
+            { id: 'rel-cm-2', quarter: 'Q2', kind: 'execution', headline: 'Adopt a shared pause-and-return rule for heated talks to protect respect.', cadence: 'As needed', metric: 'Cleaner conflict repair' },
+            { id: 'rel-cm-3', quarter: 'Q3', kind: 'milestone', headline: 'Sync quarterly on shared money, travel, and personal-space expectations.', cadence: 'Quarterly · 30 min', metric: 'Aligned shared roadmap' }
+          ]
+        },
+        {
+          id: 'rel-dating',
+          label: 'Date intentionally without burnout',
+          summary: 'Meet aligned people calmly with clarity on your core values.',
+          targetPlaceholder: 'e.g. 2 real-world meetups/mo + values clarity',
+          effort: 'medium',
+          strengthMatches: ['communication', 'resilience', 'consistency'],
+          stopDoing: 'Over-investing in mixed signals or spending late nights doom-swiping.',
+          successMetric: 'Grounded dating rhythm built around real-world spaces and clear values.',
+          firstWeekMove: 'Write 3 character non-negotiables and set a calm 20-min daily app cap.',
+          quarterPlan: {
+            q1: 'Clarify core values, refresh honest profile, and join 1 real-world interest group.',
+            q2: 'Keep first dates short and low-pressure (coffee/walk) to assess fit cleanly.',
+            q3: 'Take guilt-free recharge breaks whenever energy dips; stay consistent offline.',
+            q4: 'Invest deeply only where mutual warmth, respect, and effort show up.'
+          },
+          actions: [
+            { id: 'rel-di-1', quarter: 'Q1', kind: 'foundation', headline: 'Write 3 character non-negotiables and cap dating apps at 20 min/day.', cadence: 'Daily boundary', metric: 'Values-led filtering' },
+            { id: 'rel-di-2', quarter: 'Q2', kind: 'execution', headline: 'Show up to 1–2 real-world clubs, events, or friend introductions monthly.', cadence: 'Monthly · Offline', metric: 'Organic connections' },
+            { id: 'rel-di-3', quarter: 'Q3', kind: 'milestone', headline: 'Default to short coffee/walk first dates and release mixed signals early.', cadence: 'Ongoing rule', metric: 'High energy preserved' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'family',
+      label: 'Family',
+      shortLabel: 'Family',
+      group: 'Relationships',
+      tag: 'FAM',
+      description: 'Parents, siblings, kids, and showing up for them consistently.',
+      defaultScore: 7,
+      stages: [
+        { id: 'drifting', label: 'Drifting from busy weeks', hint: 'Months slip between real talks' },
+        { id: 'distracted', label: 'In touch, often distracted', hint: 'Present physically, mind elsewhere' },
+        { id: 'warm', label: 'Close, wanting traditions', hint: 'Good bond, want deeper memories' },
+        { id: 'boundaries', label: 'Need kinder boundaries', hint: 'Giving a lot, feeling drained' }
+      ],
+      frictions: [
+        {
+          id: 'calendar-drift',
+          label: 'Waiting for free time to call',
+          quote: 'I\'ll call them when things calm down',
+          stopDoing: 'Assuming "I will call when work slows down" actually happens.',
+          tacticalFix: 'Lock one repeating weekly catch-up slot directly on your calendar.'
+        },
+        {
+          id: 'phone-presence',
+          label: 'Half-listening with phone nearby',
+          quote: 'I\'m there, but my phone has half my attention',
+          stopDoing: 'Checking notifications during dinners or family conversations.',
+          tacticalFix: 'Leave your phone charging in another room during key meals and visits.'
+        },
+        {
+          id: 'old-roles',
+          label: 'Same old arguments at home',
+          quote: 'We keep having the same argument',
+          stopDoing: 'Reacting in the moment to the same trigger every time it comes up.',
+          tacticalFix: 'Raise the topic once, calmly, at a quiet time, not in the middle of it.'
+        },
+        {
+          id: 'no-boundaries',
+          label: 'Saying yes then feeling resentful',
+          quote: 'I say yes, then quietly resent it',
+          stopDoing: 'Overcommitting to draining favors out of guilt.',
+          tacticalFix: 'Pause 24 hours before big commitments and state warmly what you can do.'
+        }
+      ],
+      presets: [
+        {
+          id: 'fam-rhythm',
+          label: 'Protect a steady weekly catch-up rhythm',
+          summary: 'Make time for parents, siblings, and kids before months vanish.',
+          targetPlaceholder: 'e.g. 1 real call/visit per week + 2 trips home',
+          effort: 'light',
+          strengthMatches: ['consistency', 'communication'],
+          stopDoing: 'Relying only on quick forwarded memes or holiday messages to stay close.',
+          successMetric: '50+ meaningful calls or visits with your family across 2027.',
+          firstWeekMove: 'List the family members you want to stay close to and put this Sunday’s first call on the calendar.',
+          quarterPlan: {
+            q1: 'Set a rotating family call list and calendar all key birthdays/milestones.',
+            q2: 'Keep weekly calls steady and lock one meaningful in-person visit.',
+            q3: 'Reach out to 1–2 relatives you have drifted from.',
+            q4: 'Close the year with a warm shared gathering or simple family tradition.'
+          },
+          actions: [
+            { id: 'fam-rh-1', quarter: 'Q1', kind: 'foundation', headline: 'Put all key family milestones on calendar + rotate 1 real call weekly.', cadence: 'Weekly · 30 min', metric: '1 real chat / week' },
+            { id: 'fam-rh-2', quarter: 'Q2', kind: 'execution', headline: 'Keep family meals and visits strictly phone-free with undivided listening.', cadence: 'Daily / visits', metric: 'Zero table scrolling' },
+            { id: 'fam-rh-3', quarter: 'Q3', kind: 'milestone', headline: 'Plan 2 intentional in-person visits or reunions before calendars fill up.', cadence: 'Q2–Q4 · Scheduled', metric: '2 real visits locked' }
+          ]
+        },
+        {
+          id: 'fam-boundaries',
+          label: 'Show up with kind, healthy boundaries',
+          summary: 'Stay deeply caring without draining yourself or simmering quietly.',
+          targetPlaceholder: 'e.g. Clear weekend rest & honest check-ins',
+          effort: 'light',
+          strengthMatches: ['communication', 'resilience'],
+          stopDoing: 'Over-explaining, rescuing every problem, or hiding exhaustion behind forced yeses.',
+          successMetric: 'Fewer resentment spikes and calmer, mutually respectful family rhythms.',
+          firstWeekMove: 'Identify 1 recurring obligation that drains you and write a warm, short boundary.',
+          quarterPlan: {
+            q1: 'Adopt a 24-hour pause before agreeing to major favors or weekend requests.',
+            q2: 'Address one repeating friction calmly with clear expectations.',
+            q3: 'Invest more time with mutual energizers; protect recovery space.',
+            q4: 'Review which relationships felt warmer once expectations turned honest.'
+          },
+          actions: [
+            { id: 'fam-bd-1', quarter: 'Q1', kind: 'foundation', headline: 'Pause 24 hours before saying yes to major favors or packed weekend asks.', cadence: 'Ongoing rule', metric: 'Zero guilt-driven yeses' },
+            { id: 'fam-bd-2', quarter: 'Q2', kind: 'execution', headline: 'Have one calm, honest expectation conversation where friction keeps repeating.', cadence: 'Q2 · 1 chat', metric: 'Expectations clarified' },
+            { id: 'fam-bd-3', quarter: 'Q3', kind: 'milestone', headline: 'Protect 1 recharge slot weekly so giving to family stays warm.', cadence: 'Weekly · Protected', metric: 'Energy stays sustainable' }
+          ]
+        },
+        {
+          id: 'fam-traditions',
+          label: 'Create family traditions & memories',
+          summary: 'Turn ordinary time together into moments everyone remembers.',
+          targetPlaceholder: 'e.g. Monthly family day + 1 family trip',
+          effort: 'medium',
+          strengthMatches: ['creative', 'consistency'],
+          stopDoing: 'Spending family time only on errands, screens, and chores.',
+          successMetric: '12 planned family days and 1 trip or celebration everyone enjoyed.',
+          firstWeekMove: 'Ask your family what they would love to do together and pick one date.',
+          quarterPlan: {
+            q1: 'Agree on one simple monthly family ritual (meal, game night, outing).',
+            q2: 'Keep the ritual going and start a shared photo album for the year.',
+            q3: 'Plan and take one family trip or day out together.',
+            q4: 'End the year with a family look-back and pick next year\'s tradition.'
+          },
+          actions: [
+            { id: 'fam-tr-1', quarter: 'Q1', kind: 'foundation', headline: 'Start one monthly family ritual everyone agrees on (meal, game, outing).', cadence: 'Monthly · 2–3 hrs', metric: '12 family days' },
+            { id: 'fam-tr-2', quarter: 'Q2', kind: 'execution', headline: 'Keep a shared family photo album and add to it after each ritual.', cadence: 'Monthly · 10 min', metric: '1 album for 2027' },
+            { id: 'fam-tr-3', quarter: 'Q3', kind: 'milestone', headline: 'Take one family trip or day out that everyone helped plan.', cadence: 'Q3 · Plan once', metric: '1 trip taken' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'friends',
+      label: 'Friends & Social Circle',
+      shortLabel: 'Friends',
+      group: 'Relationships',
+      tag: 'FRD',
+      description: 'Close friends, new connections, and showing up for each other.',
+      defaultScore: 6,
+      stages: [
+        { id: 'faded', label: 'Friendships faded with time', hint: 'Few people I talk to regularly' },
+        { id: 'small-circle', label: 'Small circle, rarely meet', hint: 'Mostly texts, few real meetups' },
+        { id: 'new-city', label: 'New place / want new friends', hint: 'Starting a circle from scratch' },
+        { id: 'solid', label: 'Good circle, want deeper bonds', hint: 'Ready to host and plan more' }
+      ],
+      frictions: [
+        {
+          id: 'vague-plans',
+          label: '"Let\'s catch up soon" with no date',
+          quote: 'We always say "let\'s meet soon" and never do',
+          stopDoing: 'Ending chats with vague "we should catch up" promises and no date.',
+          tacticalFix: 'Always offer two specific days and a place before the chat ends.'
+        },
+        {
+          id: 'over-hosting',
+          label: 'Perfectionism stopping meetups',
+          quote: 'I wait until I can host it perfectly',
+          stopDoing: 'Delaying invites until your home or schedule feels spotless.',
+          tacticalFix: 'Host casual coffee, walk, or simple potluck hangouts with zero fuss.'
+        },
+        {
+          id: 'always-initiating',
+          label: 'Feeling like I always reach out first',
+          quote: 'If I don\'t reach out, nobody does',
+          stopDoing: 'Keeping score of who texted first and letting good friendships go quiet.',
+          tacticalFix: 'Pick your 5 people and reach out on a rhythm, without counting.'
+        },
+        {
+          id: 'shy-start',
+          label: 'Awkward meeting new people',
+          quote: 'I find it awkward to make new friends',
+          stopDoing: 'Waiting for friendships to happen on their own as an adult.',
+          tacticalFix: 'Join one weekly group (sport, class, club) where the same faces show up.'
+        }
+      ],
+      presets: [
+        {
+          id: 'frd-reconnect',
+          label: 'Reconnect & host warm gatherings',
+          summary: 'Revive valued friendships and become a calm connector.',
+          targetPlaceholder: 'e.g. Host 4 simple dinners + reconnect with 6 friends',
+          effort: 'light',
+          strengthMatches: ['networking', 'communication', 'creative'],
+          stopDoing: 'Sending vague "we should catch up soon" texts with no actual date.',
+          successMetric: '4 relaxed gatherings hosted and 6+ distant friendships revived.',
+          firstWeekMove: 'Message 2 friends you miss with two specific coffee/walk time options.',
+          quarterPlan: {
+            q1: 'Shortlist 6 people to reconnect with and host 1 low-stress coffee or meal.',
+            q2: 'Meet 2 revived friends in person and keep 2 go-to easy hosting menus.',
+            q3: 'Lock a seasonal gathering date at the end of the previous meetup.',
+            q4: 'Host one warm year-end dinner or outdoor outing anchoring your circle.'
+          },
+          actions: [
+            { id: 'frd-rc-1', quarter: 'Q1', kind: 'foundation', headline: 'Message 1 distant friend monthly with a concrete date/time instead of vague texts.', cadence: 'Monthly · 10 min', metric: '6+ friends revived' },
+            { id: 'frd-rc-2', quarter: 'Q2', kind: 'execution', headline: 'Host one relaxed, no-fuss meal or outing each quarter (potluck or cafe).', cadence: 'Quarterly · 2 hrs', metric: '4 gatherings hosted' },
+            { id: 'frd-rc-3', quarter: 'Q4', kind: 'milestone', headline: 'Establish one repeatable annual tradition your circle looks forward to.', cadence: 'Q4 · Anchor event', metric: '1 yearly tradition' }
+          ]
+        },
+        {
+          id: 'frd-inner-circle',
+          label: 'Keep my closest 5 friends close',
+          summary: 'A steady rhythm so your best friendships never go quiet.',
+          targetPlaceholder: 'e.g. Talk to each of my 5 people every month',
+          effort: 'light',
+          strengthMatches: ['consistency', 'communication'],
+          stopDoing: 'Only talking to close friends on birthdays or when something goes wrong.',
+          successMetric: 'Every one of your 5 closest friends heard from you at least monthly in 2027.',
+          firstWeekMove: 'Write down your 5 people and call or voice-note one of them this week.',
+          quarterPlan: {
+            q1: 'Name your 5 people, save their birthdays, and set a weekly 20-min reach-out slot.',
+            q2: 'Meet at least 2 of them in person and ask how you can show up for them.',
+            q3: 'Plan one shared day out or short trip with one or two of them.',
+            q4: 'Thank each of them for one specific thing they did for you this year.'
+          },
+          actions: [
+            { id: 'frd-ic-1', quarter: 'Q1', kind: 'foundation', headline: 'Block a weekly 20-min reach-out slot and rotate through your 5 closest friends.', cadence: 'Weekly · 20 min', metric: 'Each friend monthly' },
+            { id: 'frd-ic-2', quarter: 'Q2', kind: 'execution', headline: 'Meet 2 close friends in person this quarter, phone away, full attention.', cadence: 'Q2 · 2 meetups', metric: '2 real meetups' },
+            { id: 'frd-ic-3', quarter: 'Q3', kind: 'milestone', headline: 'Plan one day out or short trip with your closest friends.', cadence: 'Q3 · Plan once', metric: '1 shared trip/day' }
+          ]
+        },
+        {
+          id: 'frd-new-circle',
+          label: 'Build a new circle where I live',
+          summary: 'Meet people through regular shared activities, not luck.',
+          targetPlaceholder: 'e.g. 3 new friends I meet without planning it',
+          effort: 'medium',
+          strengthMatches: ['networking', 'resilience', 'hands-on'],
+          stopDoing: 'Trying one-off events and giving up when nobody clicks the first time.',
+          successMetric: '1 weekly group you belong to and 3 new friends you meet outside it.',
+          firstWeekMove: 'Pick one weekly group near you (sport, class, volunteering) and sign up.',
+          quarterPlan: {
+            q1: 'Join one weekly group and attend at least 8 times so faces become familiar.',
+            q2: 'Invite 2 people from the group for coffee or a meal outside the group.',
+            q3: 'Organize one small outing for the people you have met.',
+            q4: 'Count the friends you would now call on a bad day, and thank them.'
+          },
+          actions: [
+            { id: 'frd-nc-1', quarter: 'Q1', kind: 'foundation', headline: 'Join one weekly group and show up 8+ times before judging it.', cadence: 'Weekly · Fixed', metric: '8+ sessions attended' },
+            { id: 'frd-nc-2', quarter: 'Q2', kind: 'execution', headline: 'Invite 2 people you like from the group for coffee or a meal.', cadence: 'Q2 · 2 invites', metric: '2 one-on-one meetups' },
+            { id: 'frd-nc-3', quarter: 'Q3', kind: 'milestone', headline: 'Organize one small outing that brings your new circle together.', cadence: 'Q3 · Host once', metric: '1 outing hosted' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'health',
+      label: 'Body (Physical Health)',
+      shortLabel: 'Body',
+      group: 'Health',
+      tag: 'BDY',
+      description: 'Strength, cardio, nutrition, sleep, and regular checkups.',
+      defaultScore: 6,
+      stages: [
+        { id: 'low-energy', label: 'Low energy / inconsistent', hint: '0–1 active days, tired often' },
+        { id: 'restarting', label: 'Restarting (1–2 days/wk)', hint: 'Motivated, habit still fragile' },
+        { id: 'steady', label: 'Active (3+ days/wk)', hint: 'Routine exists, refining results' },
+        { id: 'strong', label: 'Strong, protecting balance', hint: 'Maintaining performance & calm' }
+      ],
+      frictions: [
+        {
+          id: 'all-or-nothing',
+          label: 'All-or-nothing workouts',
+          quote: 'If I miss one workout, I quit for weeks',
+          stopDoing: 'Skipping training completely whenever you miss your ideal 60-minute slot.',
+          tacticalFix: 'Keep a 20-minute minimum workout ready so busy days never break momentum.'
+        },
+        {
+          id: 'poor-sleep',
+          label: 'Late nights draining next day',
+          quote: 'I stay up late and pay for it next day',
+          stopDoing: 'Letting evening scrolling silently push bedtime back by 60–90 minutes.',
+          tacticalFix: 'Set a firm 45-minute wind-down alarm and charge your phone outside reach.'
+        },
+        {
+          id: 'diet-drift',
+          label: 'Stress eating / random takeout',
+          quote: 'When I\'m stressed, I order whatever is easy',
+          stopDoing: 'Relying on willpower at 8 PM when hungry with nothing healthy prepped.',
+          tacticalFix: 'Keep 5 fast protein-first weeknight meals stocked so good choices take <15 min.'
+        },
+        {
+          id: 'sitting-all-day',
+          label: 'Sitting all day, barely moving',
+          quote: 'I sit all day and my back feels it',
+          stopDoing: 'Going from desk to sofa to bed with almost no steps in between.',
+          tacticalFix: 'Stand up and walk 5 minutes every hour, and take calls on foot.'
+        }
+      ],
+      presets: [
+        {
+          id: 'hlt-strength',
+          label: 'Build consistent strength & physique',
+          summary: 'Train 3–4× weekly with clear progression and joint safety.',
+          targetPlaceholder: 'e.g. 3 strength sessions/wk for 40+ weeks',
+          effort: 'medium',
+          strengthMatches: ['consistency', 'resilience'],
+          stopDoing: 'Switching workout routines every 2 weeks instead of progressing on core lifts.',
+          successMetric: '3 strength sessions/week completed consistently + measurable strength gains.',
+          firstWeekMove: 'Pick 3 fixed calendar slots this week and stick to one simple full-body program.',
+          quarterPlan: {
+            q1: 'Lock 3 consistent weekly slots and log 4–5 core compound movements.',
+            q2: 'Add small steady weight or rep increases every 2–3 weeks + 1 lighter week.',
+            q3: 'Pair training with 7,500+ daily steps and protein-first main meals.',
+            q4: 'Test one proud strength benchmark while entering 2028 pain-free.'
+          },
+          actions: [
+            { id: 'hlt-st-1', quarter: 'Q1', kind: 'foundation', headline: 'Follow one balanced 3-day strength plan on fixed calendar slots for 12 weeks.', cadence: '3× weekly · 45 min', metric: '36 sessions in Q1' },
+            { id: 'hlt-st-2', quarter: 'Q2', kind: 'execution', headline: 'Track reps/load on 4 key lifts and take 1 lighter recovery week every 7 weeks.', cadence: 'Per workout · 2 min', metric: 'Steady strength gains' },
+            { id: 'hlt-st-3', quarter: 'Q3', kind: 'milestone', headline: 'Complete one personal strength milestone (first pull-up, PR, or 40-wk streak).', cadence: 'Q3–Q4 · Target', metric: '1 concrete PR hit' }
+          ]
+        },
+        {
+          id: 'hlt-cardio',
+          label: 'Build cardio stamina & endurance',
+          summary: 'Upgrade heart health, energy, and running/cycling ease.',
+          targetPlaceholder: 'e.g. Run a steady 5K under 30 min in Q3',
+          effort: 'medium',
+          strengthMatches: ['consistency', 'resilience'],
+          stopDoing: 'Going all-out on every run/ride and quitting when it feels miserable.',
+          successMetric: '150+ weekly minutes of enjoyable aerobic work + 1 finished event or distance.',
+          firstWeekMove: 'Do two easy 25-minute conversational-pace walks or jogs and pick a target event.',
+          quarterPlan: {
+            q1: 'Build an easy 3×/week stamina habit (pace you can still talk at).',
+            q2: 'Add one longer weekend session and pick a realistic Q3/Q4 distance.',
+            q3: 'Add 1 slightly faster session a week while keeping joints comfortable.',
+            q4: 'Complete your target 5K, 10K, hike, or ride feeling strong and uninjured.'
+          },
+          actions: [
+            { id: 'hlt-ca-1', quarter: 'Q1', kind: 'foundation', headline: 'Complete 3 easy conversational-pace cardio sessions weekly to build stamina.', cadence: '3× weekly · 30 min', metric: '150+ active min/wk' },
+            { id: 'hlt-ca-2', quarter: 'Q2', kind: 'execution', headline: 'Add one weekend long session plus 10-min ankle/hip mobility post-workout.', cadence: 'Weekly · Weekend', metric: 'Pain-free volume bump' },
+            { id: 'hlt-ca-3', quarter: 'Q3', kind: 'milestone', headline: 'Register for and finish one concrete endurance target (5K, 10K, trek, or ride).', cadence: 'Q3–Q4 · Event', metric: '1 event finished' }
+          ]
+        },
+        {
+          id: 'hlt-recomp',
+          label: 'Lean fitness & sustainable nutrition',
+          summary: 'Improve body composition and energy without punishing crash diets.',
+          targetPlaceholder: 'e.g. Lose 6 kg steadily while keeping strength',
+          effort: 'medium',
+          strengthMatches: ['budget-discipline', 'consistency', 'analytical'],
+          stopDoing: 'Starting extreme low-calorie diets that trigger rebound binges every month.',
+          successMetric: 'Steady waist/weight trend down, strong workouts, and 80/20 food consistency.',
+          firstWeekMove: 'Stock 5 simple high-protein breakfasts/dinners and record a calm starting baseline.',
+          quarterPlan: {
+            q1: 'Establish 3× strength, 7.5K+ daily steps, and protein at 2 main meals daily.',
+            q2: 'Trim liquid calories and unplanned snacks; review bi-weekly waist trend.',
+            q3: 'Hold sustainable pace through travel using simple protein + walk defaults.',
+            q4: 'Transition calmly into athletic maintenance rather than rebounding.'
+          },
+          actions: [
+            { id: 'hlt-rc-1', quarter: 'Q1', kind: 'foundation', headline: 'Build 5 repeatable high-protein weeknight meals and hit a daily step floor.', cadence: 'Daily meals + steps', metric: '7,500–10K steps/day' },
+            { id: 'hlt-rc-2', quarter: 'Q2', kind: 'execution', headline: 'Pair 3× strength training with bi-weekly trend checks (ignore single-day scale).', cadence: 'Bi-weekly · 5 min', metric: 'Consistent trend line' },
+            { id: 'hlt-rc-3', quarter: 'Q4', kind: 'milestone', headline: 'Consolidate target body composition into an easy, maintainable 80/20 routine.', cadence: 'Q4 · Sustain', metric: 'Maintenance locked' }
+          ]
+        },
+        {
+          id: 'hlt-sleep-calm',
+          label: 'Fix sleep, energy & checkups',
+          summary: 'Restore daily baseline energy and know your health numbers.',
+          targetPlaceholder: 'e.g. 7.5h sleep 6 nights/wk + annual labs',
+          effort: 'light',
+          strengthMatches: ['consistency', 'resilience', 'analytical'],
+          stopDoing: 'Postponing overdue doctor/dental checks and sacrificing sleep for late scrolling.',
+          successMetric: 'Consistent sleep window + all annual labs done + steadier daily energy.',
+          firstWeekMove: 'Book overdue annual bloodwork/dental visits and set a 45-min bedtime alarm.',
+          quarterPlan: {
+            q1: 'Clear overdue preventive labs/dental checks and lock a 30-min bedtime window.',
+            q2: 'Act on 1–2 flagged lab/doctor notes with simple daily hydration or food habits.',
+            q3: 'Protect a daily 10-min morning daylight or screen-free outdoor walk.',
+            q4: 'Compare energy and health numbers against Q1 and pre-book 2028 checkups.'
+          },
+          actions: [
+            { id: 'hlt-sc-1', quarter: 'Q1', kind: 'foundation', headline: 'Complete annual physical, blood panel, dental, and eye checks in Q1.', cadence: 'Q1 · Schedule once', metric: 'All baseline labs saved' },
+            { id: 'hlt-sc-2', quarter: 'Q1', kind: 'execution', headline: 'Protect a consistent 7.5h sleep window with phone docked out of reach nightly.', cadence: '5–6 nights / week', metric: 'Steady wake time' },
+            { id: 'hlt-sc-3', quarter: 'Q3', kind: 'milestone', headline: 'Add a 10-min morning daylight walk daily and retest flagged lab numbers by Q4.', cadence: 'Daily · 10 min', metric: 'Numbers improved' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'mind',
+      label: 'Mind (Mental Health & Calm)',
+      shortLabel: 'Mind',
+      group: 'Health',
+      tag: 'MND',
+      description: 'Stress, mood, rest, a quieter head, and asking for help when needed.',
+      defaultScore: 6,
+      stages: [
+        { id: 'overwhelmed', label: 'Overwhelmed most days', hint: 'Head always busy, hard to switch off' },
+        { id: 'up-down', label: 'Good days and bad days', hint: 'Calm comes and goes' },
+        { id: 'coping', label: 'Coping, want real tools', hint: 'Managing, but not thriving' },
+        { id: 'steady-mind', label: 'Mostly calm, want to protect it', hint: 'Keeping a good baseline' }
+      ],
+      frictions: [
+        {
+          id: 'stress-overload',
+          label: 'Chronic desk tension & mental load',
+          quote: 'My shoulders and head are always tense',
+          stopDoing: 'Working straight through lunch with zero outdoor light or breathing breaks.',
+          tacticalFix: 'Anchor a 10-minute post-lunch outdoor walk without headphones every weekday.'
+        },
+        {
+          id: 'overthinking',
+          label: 'Replaying the same worries',
+          quote: 'I keep replaying the same worries at night',
+          stopDoing: 'Carrying every worry in your head with nowhere to put it down.',
+          tacticalFix: 'Spend 5 minutes writing worries down before bed, with one next step each.'
+        },
+        {
+          id: 'never-off',
+          label: 'Never really switching off',
+          quote: 'Even on weekends my mind is at work',
+          stopDoing: 'Checking work messages on days off "just to stay on top of things".',
+          tacticalFix: 'Turn off work notifications from Friday evening to Monday morning.'
+        },
+        {
+          id: 'going-it-alone',
+          label: 'Handling everything alone',
+          quote: 'I don\'t tell anyone when I\'m struggling',
+          stopDoing: 'Waiting until things get bad before talking to anyone.',
+          tacticalFix: 'Name one person (or a counsellor) you will talk to when a week feels heavy.'
+        }
+      ],
+      presets: [
+        {
+          id: 'mnd-daily-calm',
+          label: 'Build a daily calm habit',
+          summary: 'A short daily practice that lowers stress before it builds up.',
+          targetPlaceholder: 'e.g. 10 minutes of quiet, 5 days a week',
+          effort: 'light',
+          strengthMatches: ['consistency', 'deep-focus'],
+          stopDoing: 'Waiting for a holiday to finally relax.',
+          successMetric: '10 calm minutes on 5+ days a week and a lower weekly stress score.',
+          firstWeekMove: 'Pick one fixed time and do 10 minutes of breathing, a walk, or quiet sitting.',
+          quarterPlan: {
+            q1: 'Do 10 calm minutes at the same time 5 days a week and rate stress weekly (1–10).',
+            q2: 'Add a 2-minute breathing reset before hard meetings or calls.',
+            q3: 'Keep the habit through busy weeks with a 3-minute minimum version.',
+            q4: 'Compare your weekly stress scores with Q1 and keep what worked.'
+          },
+          actions: [
+            { id: 'mnd-dc-1', quarter: 'Q1', kind: 'foundation', headline: 'Do 10 calm minutes (breathing, walk, or quiet) at a fixed time 5 days a week.', cadence: '5× weekly · 10 min', metric: '60+ sessions in Q1' },
+            { id: 'mnd-dc-2', quarter: 'Q2', kind: 'execution', headline: 'Rate your stress 1–10 every Sunday and note what raised or lowered it.', cadence: 'Weekly · 3 min', metric: 'Stress trend tracked' },
+            { id: 'mnd-dc-3', quarter: 'Q3', kind: 'milestone', headline: 'Hold the habit through your busiest month using a 3-minute minimum.', cadence: 'Q3 · Busy season', metric: 'No 2-day gaps' }
+          ]
+        },
+        {
+          id: 'mnd-switch-off',
+          label: 'Switch off properly after work',
+          summary: 'Clear evenings and weekends so your mind actually rests.',
+          targetPlaceholder: 'e.g. No work messages after 8 PM or on Sundays',
+          effort: 'light',
+          strengthMatches: ['communication', 'consistency'],
+          stopDoing: 'Answering non-urgent work messages late at night and on days off.',
+          successMetric: 'Work-free evenings 4+ nights a week and fully offline Sundays.',
+          firstWeekMove: 'Set work notifications to stop at a fixed hour and tell your team.',
+          quarterPlan: {
+            q1: 'Set a fixed work cut-off time and a 5-minute shutdown routine.',
+            q2: 'Protect one fully offline day each week.',
+            q3: 'Take one real holiday with no work apps on your phone.',
+            q4: 'Review how rested you feel and keep the boundaries that helped most.'
+          },
+          actions: [
+            { id: 'mnd-so-1', quarter: 'Q1', kind: 'foundation', headline: 'Stop work notifications at a fixed hour and close the day with a 5-min shutdown.', cadence: 'Daily · 5 min', metric: '4+ work-free evenings/wk' },
+            { id: 'mnd-so-2', quarter: 'Q2', kind: 'execution', headline: 'Keep one day each week fully free of work messages and email.', cadence: 'Weekly · 1 day', metric: '1 offline day/week' },
+            { id: 'mnd-so-3', quarter: 'Q3', kind: 'milestone', headline: 'Take one holiday of 4+ days with work apps removed from your phone.', cadence: 'Q3 · Once', metric: '1 real break taken' }
+          ]
+        },
+        {
+          id: 'mnd-support',
+          label: 'Talk it out and get support',
+          summary: 'Stop carrying everything alone and build real support.',
+          targetPlaceholder: 'e.g. Monthly talk with a counsellor or trusted friend',
+          effort: 'medium',
+          strengthMatches: ['communication', 'resilience'],
+          stopDoing: 'Telling everyone you are "fine" while quietly struggling.',
+          successMetric: 'A regular person or professional you talk to, and fewer heavy weeks.',
+          firstWeekMove: 'Write down 2 people you trust and one thing that has been weighing on you.',
+          quarterPlan: {
+            q1: 'Choose your support (friend, family, counsellor) and have the first honest talk.',
+            q2: 'Keep a monthly check-in and a 5-minute nightly worry list.',
+            q3: 'Notice your early warning signs and write what helps on a small card.',
+            q4: 'Look back at the year and thank the people who helped.'
+          },
+          actions: [
+            { id: 'mnd-sp-1', quarter: 'Q1', kind: 'foundation', headline: 'Pick one trusted person or a counsellor and have the first honest talk.', cadence: 'Q1 · Once', metric: '1 support person' },
+            { id: 'mnd-sp-2', quarter: 'Q2', kind: 'execution', headline: 'Keep a monthly check-in and write worries down for 5 minutes before bed.', cadence: 'Monthly + nightly', metric: '10+ check-ins' },
+            { id: 'mnd-sp-3', quarter: 'Q3', kind: 'milestone', headline: 'Write your early warning signs and what helps on one card you keep close.', cadence: 'Q3 · 20 min', metric: '1 personal plan' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'purpose',
+      label: 'Soul (Purpose & Spirituality)',
+      shortLabel: 'Soul',
+      group: 'Health',
+      tag: 'SOL',
+      description: 'Stillness, values, gratitude, faith or meaning, and giving back.',
+      defaultScore: 6,
+      stages: [
+        { id: 'autopilot', label: 'Living mostly on autopilot', hint: 'Rarely pause to zoom out' },
+        { id: 'curious', label: 'Curious, no steady practice', hint: 'Want grounding before busy days' },
+        { id: 'solo', label: 'Solo practice, want community', hint: 'Missing shared values circle' },
+        { id: 'active', label: 'Active, deepening service', hint: 'Giving back more intentionally' }
+      ],
+      frictions: [
+        {
+          id: 'noise',
+          label: 'Zero quiet time before screens',
+          quote: 'My phone is the first thing I check',
+          stopDoing: 'Inviting news and messages into your head the second you wake up.',
+          tacticalFix: 'Keep 10 quiet morning minutes for breath, prayer, or calm reflection first.'
+        },
+        {
+          id: 'drifting-values',
+          label: 'Chasing status over real values',
+          quote: 'I chase what looks good, not what matters',
+          stopDoing: 'Saying yes to impressive commitments that leave you feeling empty.',
+          tacticalFix: 'Audit your calendar quarterly against your top 5 personal values.'
+        },
+        {
+          id: 'sporadic-giving',
+          label: 'Meaning to volunteer, never do',
+          quote: 'I mean to volunteer, but never do',
+          stopDoing: 'Waiting for a wide-open month before helping a cause you care about.',
+          tacticalFix: 'Commit to one fixed 2-hour monthly service slot or mentoring call.'
+        },
+        {
+          id: 'isolation',
+          label: 'Doing life without real community',
+          quote: 'I do life mostly on my own',
+          stopDoing: 'Assuming genuine belonging happens online without showing up in person.',
+          tacticalFix: 'Visit one welcoming local values/service group consistently for 3 months.'
+        }
+      ],
+      presets: [
+        {
+          id: 'pur-stillness',
+          label: 'Daily stillness, prayer & gratitude',
+          summary: 'Start grounded so pressure does not steer your whole day.',
+          targetPlaceholder: 'e.g. 10 quiet morning min + weekly thanks note',
+          effort: 'light',
+          strengthMatches: ['consistency', 'resilience', 'deep-focus'],
+          stopDoing: 'Checking feeds and work alerts before taking a single calm breath.',
+          successMetric: 'Steadier morning calm and gratitude habit sustained through busy quarters.',
+          firstWeekMove: 'Pick 1 quiet chair, leave your phone outside, and sit calmly for 5–10 min tomorrow.',
+          quarterPlan: {
+            q1: 'Anchor 10 quiet morning minutes in one fixed spot before opening screens.',
+            q2: 'Add 1 short evening gratitude note and 1 weekly thank-you text.',
+            q3: 'Take one quiet half-day reset away from feeds to zoom out on life.',
+            q4: 'Review 12 proud grateful moments from 2027 in December.'
+          },
+          actions: [
+            { id: 'pur-st-1', quarter: 'Q1', kind: 'foundation', headline: 'Protect 10 quiet morning minutes for prayer, breath, or stillness before screens.', cadence: 'Daily · 10 min', metric: 'Grounded daily start' },
+            { id: 'pur-st-2', quarter: 'Q2', kind: 'execution', headline: 'Send 1 genuine thank-you message every week to someone who helped you.', cadence: 'Weekly · 3 min', metric: '50 grateful notes' },
+            { id: 'pur-st-3', quarter: 'Q3', kind: 'milestone', headline: 'Take one slow silent half-day reset each half-year to realign priorities.', cadence: 'Twice a year', metric: '2 calm life resets' }
+          ]
+        },
+        {
+          id: 'pur-service',
+          label: 'Serve one cause or community consistently',
+          summary: 'Turn values into tangible help beyond yourself.',
+          targetPlaceholder: 'e.g. Volunteer 2 hrs/mo or mentor 1 peer',
+          effort: 'light',
+          strengthMatches: ['networking', 'communication', 'hands-on'],
+          stopDoing: 'Spreading sympathy vaguely across ten causes without showing up for one.',
+          successMetric: 'Steady monthly service, mentoring, or community contribution all year.',
+          firstWeekMove: 'Choose 1 close-to-home cause or mentoring idea and send your first inquiry.',
+          quarterPlan: {
+            q1: 'Pick 1 convenient local cause or peer to mentor and lock your first session.',
+            q2: 'Hold a consistent 2–3 hour monthly rhythm (or modest automated giving).',
+            q3: 'Offer one practical skill you already have where it creates outsized help.',
+            q4: 'Reflect on impact and invite a friend or family member to join once.'
+          },
+          actions: [
+            { id: 'pur-sv-1', quarter: 'Q1', kind: 'foundation', headline: 'Commit to 1 meaningful local cause, group, or mentoring relationship in Q1.', cadence: 'Q1 · Join once', metric: '1 chosen commitment' },
+            { id: 'pur-sv-2', quarter: 'Q2', kind: 'execution', headline: 'Show up for 2–3 hours monthly (or automate steady giving you stand behind).', cadence: 'Monthly · Fixed', metric: '10+ months served' },
+            { id: 'pur-sv-3', quarter: 'Q3', kind: 'milestone', headline: 'Contribute one real skill (teaching, organizing, mentoring) to deepen impact.', cadence: 'Q3–Q4 · Skill gift', metric: 'Visible real-world help' }
+          ]
+        },
+        {
+          id: 'pur-values',
+          label: 'Clarify core values & 3-year compass',
+          summary: 'Make calmer decisions anchored in what truly matters to you.',
+          targetPlaceholder: 'e.g. Write 1-page compass & prune 2 commitments',
+          effort: 'light',
+          strengthMatches: ['analytical', 'deep-focus', 'creative'],
+          stopDoing: 'Measuring life purely by other people’s expectations or urgent to-do lists.',
+          successMetric: 'Written 5-value compass actively guiding your calendar and big yes/no choices.',
+          firstWeekMove: 'Draft your top 5 values on half a page with one observable weekly behavior each.',
+          quarterPlan: {
+            q1: 'Write your 1-page 2027–2029 compass and drop 1 clearly misaligned obligation.',
+            q2: 'Audit your last 30 days of calendar time strictly against your top 5 values.',
+            q3: 'Try one local values-aligned gathering or study circle for fresh perspective.',
+            q4: 'Re-score every domain ahead of 2028 to verify real alignment.'
+          },
+          actions: [
+            { id: 'pur-vl-1', quarter: 'Q1', kind: 'foundation', headline: 'Write your top 5 values with 1 weekly behavior each and cut 1 misaligned task.', cadence: 'Q1 · 45 min', metric: '1-page compass saved' },
+            { id: 'pur-vl-2', quarter: 'Q2', kind: 'execution', headline: 'Run a 20-min quarterly calendar check: keep aligned, prune quiet noise.', cadence: 'Quarterly · 20 min', metric: 'Time matches values' },
+            { id: 'pur-vl-3', quarter: 'Q3', kind: 'milestone', headline: 'Visit one welcoming community or reflection circle aligned with your values.', cadence: 'Q3 · Attend', metric: 'Fresh grounded circle' }
+          ]
+        }
+      ]
+    },
+    {
       id: 'fun',
       label: 'Fun & Recreation',
       shortLabel: 'Fun',
+      group: 'Fun',
       tag: 'FUN',
       description: 'Intentional travel, creative hobbies, clubs, sports, and pure joy.',
       defaultScore: 5,
@@ -979,231 +1325,6 @@
             { id: 'fun-hc-1', quarter: 'Q1', kind: 'foundation', headline: 'Keep hobby tools set up visibly so starting any session takes 30 seconds.', cadence: 'Q1 · 20 min setup', metric: 'Zero setup friction' },
             { id: 'fun-hc-2', quarter: 'Q2', kind: 'execution', headline: 'Protect 1–2 relaxed weekly play sessions replacing passive evening feeds.', cadence: 'Weekly · 1–2 hrs', metric: 'Steady creative rhythm' },
             { id: 'fun-hc-3', quarter: 'Q4', kind: 'milestone', headline: 'Finish 2–3 joyful pieces or passion builds—zero perfectionism allowed.', cadence: 'Q3–Q4 · Finish', metric: 'Completed personal work' }
-          ]
-        }
-      ]
-    },
-    {
-      id: 'home',
-      label: 'Physical Environment / Home',
-      shortLabel: 'Home',
-      tag: 'HOM',
-      description: 'Decluttering, workspace ergonomics, daily reset, and life admin.',
-      defaultScore: 7,
-      stages: [
-        { id: 'cluttered', label: 'Cluttered / daily friction', hint: 'Piles & messy zones drain mood' },
-        { id: 'workspace', label: 'Desk / comfort needs upgrade', hint: 'Body aches or distracting desk' },
-        { id: 'admin-lag', label: 'Tidy, messy files/docs', hint: 'Bills, IDs & backups scattered' },
-        { id: 'upgrades', label: 'Calm, eyeing 1–2 upgrades', hint: 'Ready to refine daily comfort' }
-      ],
-      frictions: [
-        {
-          id: 'weekend-binge',
-          label: 'Letting mess pile until Sunday',
-          quote: 'Mess piles up until a big Sunday clean',
-          stopDoing: 'Ignoring tiny messes all week until chores eat an entire weekend.',
-          tacticalFix: 'Set a 10-minute nightly reset timer and stop happily when it rings.'
-        },
-        {
-          id: 'sunk-cost',
-          label: 'Keeping unused items "just in case"',
-          quote: 'I keep things just in case',
-          stopDoing: 'Storing broken or 12-month-unused gear out of guilt.',
-          tacticalFix: 'Donate or recycle one box every quarter with a clear "one in, one out" rule.'
-        },
-        {
-          id: 'bad-ergonomics',
-          label: 'Working hunched on cramped setups',
-          quote: 'I work hunched over a cramped setup',
-          stopDoing: 'Tolerating glare, low screens, and cable clutter for 8 hours daily.',
-          tacticalFix: 'Raise monitor to eye level, clear cables, and upgrade the 1 worst comfort gap.'
-        },
-        {
-          id: 'scattered-docs',
-          label: 'Hunting for IDs, bills, & backups',
-          quote: 'I can never find IDs, bills or backups',
-          stopDoing: 'Leaving critical paperwork spread across chats, emails, and drawers.',
-          tacticalFix: 'Centralize vital docs into one backed-up folder and automate renewals.'
-        }
-      ],
-      presets: [
-        {
-          id: 'hom-declutter',
-          label: 'Declutter & build a calm 10-min reset',
-          summary: 'Make walking through your door feel instantly lighter.',
-          targetPlaceholder: 'e.g. Clear 4 cluttered zones + 10m nightly tidy',
-          effort: 'light',
-          strengthMatches: ['hands-on', 'analytical', 'consistency'],
-          stopDoing: 'Buying more storage bins to hide clutter instead of letting unused items go.',
-          successMetric: 'Clutter-free daily surfaces + 4 major home zones simplified across 2027.',
-          firstWeekMove: 'Clear the 1 surface bothering you most daily and donate 1 bag this weekend.',
-          quarterPlan: {
-            q1: 'Give keys/mail/chargers one landing spot and reset your #1 messy zone.',
-            q2: 'Adopt a 10-min evening surface reset so mornings start clear and calm.',
-            q3: 'Donate or sell unused items from closets/storage during a 1-hr seasonal purge.',
-            q4: 'Hold a "one in, one out" rule entering holiday shopping season.'
-          },
-          actions: [
-            { id: 'hom-dc-1', quarter: 'Q1', kind: 'foundation', headline: 'Give everyday items one landing tray and clear your single worst clutter zone.', cadence: 'Q1 · 1 hr', metric: '1 key zone cleared' },
-            { id: 'hom-dc-2', quarter: 'Q2', kind: 'execution', headline: 'Run a 10-minute timer reset on main tables/kitchen every night before bed.', cadence: 'Daily · 10 min', metric: 'Clear calm mornings' },
-            { id: 'hom-dc-3', quarter: 'Q3', kind: 'milestone', headline: 'Donate or recycle unused gear quarterly using the "unused in 12 months" rule.', cadence: 'Quarterly · 1 hr', metric: '4 seasonal purges' }
-          ]
-        },
-        {
-          id: 'hom-workspace',
-          label: 'Upgrade workspace ergonomics & calm',
-          summary: 'Design a focused setup that protects posture and energy.',
-          targetPlaceholder: 'e.g. Eye-level monitor, lamp & tidy cables',
-          effort: 'light',
-          strengthMatches: ['hands-on', 'deep-focus'],
-          stopDoing: 'Working hunched over a laptop screen on beds or cramped corners daily.',
-          successMetric: 'Ergonomic, glare-free desk cleared every Friday with less neck/back strain.',
-          firstWeekMove: 'Raise screen to eye level, tuck loose cables, and test lighting glare today.',
-          quarterPlan: {
-            q1: 'Fix screen height, chair support, lighting, and cable mess in one weekend.',
-            q2: 'Keep desk limited strictly to daily tools; reset cleanly every Friday.',
-            q3: 'Upgrade the single daily-use item bothering you most (chair, lamp, mattress).',
-            q4: 'Audit comfort and home safety basics ahead of the new year.'
-          },
-          actions: [
-            { id: 'hom-ws-1', quarter: 'Q1', kind: 'foundation', headline: 'Set screen at eye level, reduce glare, and clear cables in one focused setup.', cadence: 'Q1 · 1 hr', metric: 'Ergonomic desk ready' },
-            { id: 'hom-ws-2', quarter: 'Q2', kind: 'execution', headline: 'Clear stray papers and mugs every Friday so Mondays start uncluttered.', cadence: 'Weekly · 5 min', metric: 'Clean Monday desk' },
-            { id: 'hom-ws-3', quarter: 'Q3', kind: 'milestone', headline: 'Invest in 1 budgeted upgrade you touch every day (chair, lamp, or acoustics).', cadence: 'Q3 · Planned', metric: 'Daily comfort lift' }
-          ]
-        },
-        {
-          id: 'hom-admin',
-          label: 'Organize life admin, docs & upgrades',
-          summary: 'Centralize vital paperwork, backups, and nagging small fixes.',
-          targetPlaceholder: 'e.g. One backed-up vault + 5 repairs done',
-          effort: 'light',
-          strengthMatches: ['analytical', 'budget-discipline', 'hands-on'],
-          stopDoing: 'Postponing tiny home fixes and risking unbacked-up docs/photos.',
-          successMetric: '1 backed-up vault for vital info + zero nagging pending household repairs.',
-          firstWeekMove: 'Create one labeled Docs Vault folder and knock out your easiest 15-min fix.',
-          quarterPlan: {
-            q1: 'Gather IDs, insurance, nominees, and backups into one secure folder.',
-            q2: 'Knock out the top 5 small household repairs you stare at weekly.',
-            q3: 'Sweep digital downloads, inbox subscriptions, and device backups.',
-            q4: 'Verify safety essentials (locks, alarms, first-aid) and auto-renewals.'
-          },
-          actions: [
-            { id: 'hom-ad-1', quarter: 'Q1', kind: 'foundation', headline: 'Centralize IDs, insurance, tax docs, and tested photo backups in 1 vault.', cadence: 'Q1 · 90 min', metric: '1 verified backup vault' },
-            { id: 'hom-ad-2', quarter: 'Q2', kind: 'execution', headline: 'Fix 5 nagging small home annoyances (lights, handles, leaks) cleanly.', cadence: 'Q2 · 2 hrs', metric: '5 repairs cleared' },
-            { id: 'hom-ad-3', quarter: 'Q3', kind: 'milestone', headline: 'Run one 30-min digital & inbox purge monthly plus annual safety check.', cadence: 'Monthly · 30 min', metric: 'Zero lost docs / late fees' }
-          ]
-        }
-      ]
-    },
-    {
-      id: 'purpose',
-      label: 'Spirituality, Purpose & Community',
-      shortLabel: 'Purpose',
-      tag: 'PUR',
-      optional: true,
-      description: 'Optional: stillness, values clarity, gratitude, service, and belonging.',
-      defaultScore: 6,
-      stages: [
-        { id: 'autopilot', label: 'Living mostly on autopilot', hint: 'Rarely pause to zoom out' },
-        { id: 'curious', label: 'Curious, no steady practice', hint: 'Want grounding before busy days' },
-        { id: 'solo', label: 'Solo practice, want community', hint: 'Missing shared values circle' },
-        { id: 'active', label: 'Active, deepening service', hint: 'Giving back more intentionally' }
-      ],
-      frictions: [
-        {
-          id: 'noise',
-          label: 'Zero quiet time before screens',
-          quote: 'My phone is the first thing I check',
-          stopDoing: 'Inviting news and messages into your head the second you wake up.',
-          tacticalFix: 'Keep 10 quiet morning minutes for breath, prayer, or calm reflection first.'
-        },
-        {
-          id: 'drifting-values',
-          label: 'Chasing status over real values',
-          quote: 'I chase what looks good, not what matters',
-          stopDoing: 'Saying yes to impressive commitments that leave you feeling empty.',
-          tacticalFix: 'Audit your calendar quarterly against your top 5 personal values.'
-        },
-        {
-          id: 'sporadic-giving',
-          label: 'Meaning to volunteer, never do',
-          quote: 'I mean to volunteer, but never do',
-          stopDoing: 'Waiting for a wide-open month before helping a cause you care about.',
-          tacticalFix: 'Commit to one fixed 2-hour monthly service slot or mentoring call.'
-        },
-        {
-          id: 'isolation',
-          label: 'Doing life without real community',
-          quote: 'I do life mostly on my own',
-          stopDoing: 'Assuming genuine belonging happens online without showing up in person.',
-          tacticalFix: 'Visit one welcoming local values/service group consistently for 3 months.'
-        }
-      ],
-      presets: [
-        {
-          id: 'pur-stillness',
-          label: 'Daily stillness, prayer & gratitude',
-          summary: 'Start grounded so pressure does not steer your whole day.',
-          targetPlaceholder: 'e.g. 10 quiet morning min + weekly thanks note',
-          effort: 'light',
-          strengthMatches: ['consistency', 'resilience', 'deep-focus'],
-          stopDoing: 'Checking feeds and work alerts before taking a single calm breath.',
-          successMetric: 'Steadier morning calm and gratitude habit sustained through busy quarters.',
-          firstWeekMove: 'Pick 1 quiet chair, leave your phone outside, and sit calmly for 5–10 min tomorrow.',
-          quarterPlan: {
-            q1: 'Anchor 10 quiet morning minutes in one fixed spot before opening screens.',
-            q2: 'Add 1 short evening gratitude note and 1 weekly thank-you text.',
-            q3: 'Take one quiet half-day reset away from feeds to zoom out on life.',
-            q4: 'Review 12 proud grateful moments from 2027 in December.'
-          },
-          actions: [
-            { id: 'pur-st-1', quarter: 'Q1', kind: 'foundation', headline: 'Protect 10 quiet morning minutes for prayer, breath, or stillness before screens.', cadence: 'Daily · 10 min', metric: 'Grounded daily start' },
-            { id: 'pur-st-2', quarter: 'Q2', kind: 'execution', headline: 'Send 1 genuine thank-you message every week to someone who helped you.', cadence: 'Weekly · 3 min', metric: '50 grateful notes' },
-            { id: 'pur-st-3', quarter: 'Q3', kind: 'milestone', headline: 'Take one slow silent half-day reset each half-year to realign priorities.', cadence: 'Twice a year', metric: '2 calm life resets' }
-          ]
-        },
-        {
-          id: 'pur-service',
-          label: 'Serve one cause or community consistently',
-          summary: 'Turn values into tangible help beyond yourself.',
-          targetPlaceholder: 'e.g. Volunteer 2 hrs/mo or mentor 1 peer',
-          effort: 'light',
-          strengthMatches: ['networking', 'communication', 'hands-on'],
-          stopDoing: 'Spreading sympathy vaguely across ten causes without showing up for one.',
-          successMetric: 'Steady monthly service, mentoring, or community contribution all year.',
-          firstWeekMove: 'Choose 1 close-to-home cause or mentoring idea and send your first inquiry.',
-          quarterPlan: {
-            q1: 'Pick 1 convenient local cause or peer to mentor and lock your first session.',
-            q2: 'Hold a consistent 2–3 hour monthly rhythm (or modest automated giving).',
-            q3: 'Offer one practical skill you already have where it creates outsized help.',
-            q4: 'Reflect on impact and invite a friend or family member to join once.'
-          },
-          actions: [
-            { id: 'pur-sv-1', quarter: 'Q1', kind: 'foundation', headline: 'Commit to 1 meaningful local cause, group, or mentoring relationship in Q1.', cadence: 'Q1 · Join once', metric: '1 chosen commitment' },
-            { id: 'pur-sv-2', quarter: 'Q2', kind: 'execution', headline: 'Show up for 2–3 hours monthly (or automate steady giving you stand behind).', cadence: 'Monthly · Fixed', metric: '10+ months served' },
-            { id: 'pur-sv-3', quarter: 'Q3', kind: 'milestone', headline: 'Contribute one real skill (teaching, organizing, mentoring) to deepen impact.', cadence: 'Q3–Q4 · Skill gift', metric: 'Visible real-world help' }
-          ]
-        },
-        {
-          id: 'pur-values',
-          label: 'Clarify core values & 3-year compass',
-          summary: 'Make calmer decisions anchored in what truly matters to you.',
-          targetPlaceholder: 'e.g. Write 1-page compass & prune 2 commitments',
-          effort: 'light',
-          strengthMatches: ['analytical', 'deep-focus', 'creative'],
-          stopDoing: 'Measuring life purely by other people’s expectations or urgent to-do lists.',
-          successMetric: 'Written 5-value compass actively guiding your calendar and big yes/no choices.',
-          firstWeekMove: 'Draft your top 5 values on half a page with one observable weekly behavior each.',
-          quarterPlan: {
-            q1: 'Write your 1-page 2027–2029 compass and drop 1 clearly misaligned obligation.',
-            q2: 'Audit your last 30 days of calendar time strictly against your top 5 values.',
-            q3: 'Try one local values-aligned gathering or study circle for fresh perspective.',
-            q4: 'Re-score every domain ahead of 2028 to verify real alignment.'
-          },
-          actions: [
-            { id: 'pur-vl-1', quarter: 'Q1', kind: 'foundation', headline: 'Write your top 5 values with 1 weekly behavior each and cut 1 misaligned task.', cadence: 'Q1 · 45 min', metric: '1-page compass saved' },
-            { id: 'pur-vl-2', quarter: 'Q2', kind: 'execution', headline: 'Run a 20-min quarterly calendar check: keep aligned, prune quiet noise.', cadence: 'Quarterly · 20 min', metric: 'Time matches values' },
-            { id: 'pur-vl-3', quarter: 'Q3', kind: 'milestone', headline: 'Visit one welcoming community or reflection circle aligned with your values.', cadence: 'Q3 · Attend', metric: 'Fresh grounded circle' }
           ]
         }
       ]

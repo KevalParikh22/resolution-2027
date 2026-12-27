@@ -143,6 +143,22 @@
       }, dom.shortLabel));
     }
 
+    // Gold dividers between life-area groups (Work, Relationships, Health, Fun)
+    for (i = 0; i < domains.length; i++) {
+      var prev = domains[(i + domains.length - 1) % domains.length];
+      if (!domains[i].group || prev.group === domains[i].group) continue;
+      var divAngle = (Math.PI * 2 * (i - 0.5)) / domains.length - Math.PI / 2;
+      svg.appendChild(svgEl('line', {
+        x1: cx,
+        y1: cy,
+        x2: Math.round((cx + Math.cos(divAngle) * (radius + 10)) * 100) / 100,
+        y2: Math.round((cy + Math.sin(divAngle) * (radius + 10)) * 100) / 100,
+        stroke: '#D4AF37',
+        'stroke-width': 1.25,
+        'stroke-dasharray': '3 3'
+      }));
+    }
+
     // 2027 Target polygon (optional dual overlay)
     if (targetVals.length === domains.length) {
       var targetPts = computeRadarPoints(targetVals, radius, cx, cy, 10);
