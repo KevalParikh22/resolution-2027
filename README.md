@@ -7,7 +7,7 @@ A clean, offline-friendly, zero-dependency 2027 strategy dashboard built with va
 0. **Welcome:** A New Year welcome screen with a countdown to 1 Jan 2027 and the steps at a glance. Returning visitors can continue where they left off.
 1. **Your Year:** Rate all 10 life areas from 1 to 10 and mark whether each got worse, stayed the same or got better in 2026. A live **Wheel of Life** updates as you go.
 2. **Pick Focus:** Choose **3–4 areas** to work on (the app suggests your lowest or slipping ones) and star your **#1 priority**.
-3. **Your Goals:** For each area, pick where you are today, your main goal, an optional specific target (e.g. *"Save 4 months of expenses by Nov"*), **why it matters to you**, and **up to 2 things that usually get in the way**.
+3. **Your Goals:** For each area, pick where you are today, your main goal, an optional specific target (e.g. *"Save 4 months of expenses by Nov"*), **why it matters to you**, and **up to 2 things that usually get in the way**. In Romance, the goals and obstacles follow your stage, so single people get dating actions and couples get couple ones.
 4. **Your Time:** Set your weekly hours, pace, number of suggested priorities (10–12), strengths and blockers, and **add your own actions** (up to 20 actions in total).
 5. **Your 2027 Plan:** See 2026 vs 2027 on one wheel, a plan for each area (*Stop doing*, *How you will know*, *First step this week*, Q1–Q4 path, and your own "why"), a Q1–Q4 timeline, and your priority actions, which you can filter, edit and **drag to reorder**. Print it, export it as Markdown, or copy the AI coach prompts.
 

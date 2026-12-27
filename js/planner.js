@@ -44,8 +44,19 @@
     return null;
   }
 
+  function getStage(cfg, domain) {
+    return findById(domain.stages, cfg && cfg.stageId) || domain.stages[0];
+  }
+
+  // Goals or obstacles that fit the chosen starting stage (e.g. no couple advice for single people).
+  function forStage(list, stageId) {
+    return list.filter(function (item) {
+      return !item.forStages || item.forStages.indexOf(stageId) !== -1;
+    });
+  }
+
   function getFrictionIds(cfg, domain) {
-    var frictions = domain && Array.isArray(domain.frictions) ? domain.frictions : [];
+    var frictions = domain && Array.isArray(domain.frictions) ? forStage(domain.frictions, getStage(cfg, domain).id) : [];
     var ids = [];
     var i;
     if (cfg && Array.isArray(cfg.frictionIds) && cfg.frictionIds.length) {
@@ -407,12 +418,13 @@
       var domain = domainMap[did];
       var cfg = (answers.domainConfigs && answers.domainConfigs[did]) || {};
       var rating = getRating(answers.domainRatings, did, domain.defaultScore);
-      var stage = findById(domain.stages, cfg.stageId) || domain.stages[0];
+      var stage = getStage(cfg, domain);
+      var stagePresets = forStage(domain.presets, stage.id);
       var frictionList = getFrictionIds(cfg, domain).map(function (id) {
         return findById(domain.frictions, id);
       });
-      var friction = frictionList[0] || domain.frictions[0];
-      var preset = findById(domain.presets, cfg.presetId) || domain.presets[0];
+      var friction = frictionList[0];
+      var preset = findById(stagePresets, cfg.presetId) || stagePresets[0];
       var isCustom = cfg.presetId === 'custom';
       var targetText = cleanText(cfg.targetText, 90);
       var isAnchor = did === anchorId;
@@ -748,6 +760,7 @@
     computeTierCounts: computeTierCounts,
     buildRoadmap: buildRoadmap,
     balanceQuarters: balanceQuarters,
+    forStage: forStage,
     getFrictionIds: getFrictionIds,
     MAX_TOTAL_ACTIONS: MAX_TOTAL_ACTIONS,
     formatTrendLabel: formatTrendLabel,

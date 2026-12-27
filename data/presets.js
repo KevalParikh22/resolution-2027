@@ -1,6 +1,10 @@
 (function (root) {
   'use strict';
 
+  // Goals and obstacles with forStages show only for those starting stages; without it they fit every stage.
+  var SINGLE_STAGES = ['dating'];
+  var COUPLE_STAGES = ['busy-couple', 'friction', 'strong-pair'];
+
   var WEEKLY_HOURS = [
     { id: '3-5', label: '3–5 hrs / week', hint: 'Lean, low-friction actions only' },
     { id: '6-9', label: '6–9 hrs / week', hint: 'Steady weekly execution' },
@@ -533,6 +537,7 @@
       frictions: [
         {
           id: 'leftover-time',
+          forStages: COUPLE_STAGES,
           label: 'Giving each other leftover energy',
           quote: 'We only get each other when we\'re tired',
           stopDoing: 'Only connecting after chores, late work, and exhausted scrolling.',
@@ -540,6 +545,7 @@
         },
         {
           id: 'avoided-talks',
+          forStages: COUPLE_STAGES,
           label: 'Letting small hurts pile up',
           quote: 'I let small hurts slide until they pile up',
           stopDoing: 'Staying quiet for weeks then exploding over something tiny.',
@@ -547,6 +553,7 @@
         },
         {
           id: 'app-burnout',
+          forStages: SINGLE_STAGES,
           label: 'Endless swiping / low-fit dating',
           quote: 'I swipe for hours and nothing fits',
           stopDoing: 'Spending hours on apps hoping chemistry magically fixes misaligned values.',
@@ -554,15 +561,33 @@
         },
         {
           id: 'all-logistics',
+          forStages: COUPLE_STAGES,
           label: 'Talking only bills and errands',
           quote: 'We only talk about bills and errands',
           stopDoing: 'Turning every dinner into a household admin meeting.',
           tacticalFix: 'Ban logistics talk during the first hour of date nights.'
+        },
+        {
+          id: 'nervous-talking',
+          forStages: SINGLE_STAGES,
+          label: 'Nervous talking to new people',
+          quote: 'I never know what to say to someone new',
+          stopDoing: 'Planning perfect lines in your head while the other person is talking.',
+          tacticalFix: 'Once a day, ask someone a follow-up question about what they just told you.'
+        },
+        {
+          id: 'never-asking',
+          forStages: SINGLE_STAGES,
+          label: 'Waiting instead of asking',
+          quote: 'I wait for the right moment and never ask',
+          stopDoing: 'Waiting for a sure sign before you suggest meeting.',
+          tacticalFix: 'Suggest one clear, easy plan (coffee, Saturday, 5 pm) and take a no kindly.'
         }
       ],
       presets: [
         {
           id: 'rel-dates',
+          forStages: COUPLE_STAGES,
           label: 'Protect regular quality & date rituals',
           summary: 'Make closeness intentional instead of an afterthought.',
           targetPlaceholder: 'e.g. Bi-weekly date night + 2 weekend escapes',
@@ -585,6 +610,7 @@
         },
         {
           id: 'rel-communication',
+          forStages: COUPLE_STAGES,
           label: 'Build smoother, deeper communication',
           summary: 'Feel heard faster, repair cleanly, and grow genuine trust.',
           targetPlaceholder: 'e.g. Weekly 20-min sync + quick repair rule',
@@ -607,6 +633,7 @@
         },
         {
           id: 'rel-dating',
+          forStages: SINGLE_STAGES,
           label: 'Date intentionally without burnout',
           summary: 'Meet aligned people calmly with clarity on your core values.',
           targetPlaceholder: 'e.g. 2 real-world meetups/mo + values clarity',
@@ -625,6 +652,29 @@
             { id: 'rel-di-1', quarter: 'Q1', kind: 'foundation', headline: 'Write 3 character non-negotiables and cap dating apps at 20 min/day.', cadence: 'Daily boundary', metric: 'Values-led filtering' },
             { id: 'rel-di-2', quarter: 'Q2', kind: 'execution', headline: 'Show up to 1–2 real-world clubs, events, or friend introductions monthly.', cadence: 'Monthly · Offline', metric: 'Organic connections' },
             { id: 'rel-di-3', quarter: 'Q3', kind: 'milestone', headline: 'Default to short coffee/walk first dates and release mixed signals early.', cadence: 'Ongoing rule', metric: 'High energy preserved' }
+          ]
+        },
+        {
+          id: 'rel-talk',
+          forStages: SINGLE_STAGES,
+          label: 'Meet people and get good at talking',
+          summary: 'Build ease with new people first, then ask someone out.',
+          targetPlaceholder: 'e.g. Ask 3 people for coffee by June',
+          effort: 'light',
+          strengthMatches: ['quick-learner', 'networking', 'communication'],
+          stopDoing: 'Judging yourself by who says yes instead of by whether you showed up and asked.',
+          successMetric: 'A weekly group you enjoy, easier conversations, and honest invitations made.',
+          firstWeekMove: 'List 3 weekly groups or classes near you and book one trial.',
+          quarterPlan: {
+            q1: 'Join one weekly group or class and ask one follow-up question in every conversation.',
+            q2: 'Turn good conversations into a coffee or walk, with a clear day and place.',
+            q3: 'Keep the weekly group and invite someone you feel comfortable with on a date.',
+            q4: 'Look back at what felt natural, and give time to the person who gives time back.'
+          },
+          actions: [
+            { id: 'rel-tk-1', quarter: 'Q1', kind: 'foundation', headline: 'Join one weekly group or class where you meet the same people each time.', cadence: 'Weekly · 2 hrs', metric: '10+ sessions attended' },
+            { id: 'rel-tk-2', quarter: 'Q2', kind: 'execution', headline: 'Invite one person you enjoy talking to for a short coffee or walk.', cadence: 'Monthly', metric: '3 honest invitations' },
+            { id: 'rel-tk-3', quarter: 'Q3', kind: 'milestone', headline: 'Ask someone you feel comfortable with on a real date, and take any answer kindly.', cadence: 'When it feels mutual', metric: 'You asked, whatever the answer' }
           ]
         }
       ]

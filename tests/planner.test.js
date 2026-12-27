@@ -561,3 +561,36 @@ test('every obstacle has a short everyday line for the picker', () => {
     }
   }
 });
+
+test('single people get dating goals and obstacles; couples get couple ones', () => {
+  const romance = DATA.DOMAINS.find((d) => d.id === 'relationships');
+  for (const d of DATA.DOMAINS) {
+    const stageIds = d.stages.map((st) => st.id);
+    for (const item of [...d.presets, ...d.frictions]) {
+      for (const id of item.forStages || []) assert.ok(stageIds.includes(id), `${item.id} names unknown stage ${id}`);
+    }
+    for (const st of d.stages) {
+      assert.ok(planner.forStage(d.presets, st.id).length >= 2, `${d.id}/${st.id} needs 2+ goals`);
+      assert.ok(planner.forStage(d.frictions, st.id).length >= 3, `${d.id}/${st.id} needs 3+ obstacles`);
+    }
+  }
+
+  const planFor = (stageId, presetId, frictionIds) => planner.generatePlan(baseAnswers({
+    focusDomainIds: ['relationships', 'money'],
+    anchorDomainId: 'relationships',
+    domainConfigs: baseConfigs({ relationships: { stageId, presetId, frictionIds, targetText: '' } })
+  }));
+  const romanceIds = (plan) => plan.items.filter((i) => i.domainId === 'relationships').map((i) => i.id);
+
+  // the reported bug: single, but a couple goal and obstacle were saved
+  const single = planFor('dating', 'rel-communication', ['leftover-time']);
+  const pb = single.playbooks.find((x) => x.domainId === 'relationships');
+  assert.equal(pb.presetLabel, 'Date intentionally without burnout');
+  assert.equal(pb.frictionLabel, 'Endless swiping / low-fit dating');
+  assert.ok(!romanceIds(single).some((id) => /^rel-(cm|dt)-/.test(id)), 'no couple actions for single people');
+
+  assert.ok(romanceIds(planFor('dating', 'rel-talk', ['nervous-talking'])).includes('rel-tk-1'));
+  assert.ok(romanceIds(planFor('friction', 'rel-communication', ['avoided-talks'])).includes('rel-cm-1'));
+  assert.ok(!romanceIds(planFor('busy-couple', 'rel-dating', ['app-burnout'])).some((id) => id.startsWith('rel-di-')));
+  assert.equal(romance.stages[0].id, 'dating');
+});
