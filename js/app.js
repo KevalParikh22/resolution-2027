@@ -55,11 +55,13 @@
   }
 
   function createDefaultDomainConfig(domain) {
+    var stageId = domain.stages[0].id;
+    var frictionId = planner.forStage(domain.frictions, stageId)[0].id;
     return {
-      stageId: domain.stages[0].id,
-      presetId: domain.presets[0].id,
-      frictionId: domain.frictions[0].id,
-      frictionIds: [domain.frictions[0].id],
+      stageId: stageId,
+      presetId: planner.forStage(domain.presets, stageId)[0].id,
+      frictionId: frictionId,
+      frictionIds: [frictionId],
       targetText: '',
       whyText: ''
     };
@@ -188,6 +190,14 @@
     return out;
   }
 
+  // Replaces a goal or obstacles that do not fit the chosen starting stage.
+  function fitChoicesToStage(cfg, d) {
+    var presets = planner.forStage(d.presets, cfg.stageId);
+    if (cfg.presetId !== 'custom' && !presets.some(function (p) { return p.id === cfg.presetId; })) cfg.presetId = presets[0].id;
+    cfg.frictionIds = planner.getFrictionIds(cfg, d);
+    cfg.frictionId = cfg.frictionIds[0];
+  }
+
   // Drops areas that no longer exist (e.g. Home) and choices that moved to another area.
   function migrateAnswers(a) {
     var valid = function (id) { return Boolean(getDomain(id)); };
@@ -202,13 +212,8 @@
       var d = getDomain(id);
       var cfg = a.domainConfigs[id];
       if (!d || !cfg) { delete a.domainConfigs[id]; continue; }
-      var fresh = createDefaultDomainConfig(d);
-      var has = function (list, x) { return list.some(function (item) { return item.id === x; }); };
-      if (!has(d.stages, cfg.stageId)) cfg.stageId = fresh.stageId;
-      if (cfg.presetId !== 'custom' && !has(d.presets, cfg.presetId)) cfg.presetId = fresh.presetId;
-      var fr = (Array.isArray(cfg.frictionIds) ? cfg.frictionIds : [cfg.frictionId]).filter(function (x) { return has(d.frictions, x); });
-      cfg.frictionIds = fr.length ? fr : fresh.frictionIds;
-      cfg.frictionId = cfg.frictionIds[0];
+      if (!d.stages.some(function (st) { return st.id === cfg.stageId; })) cfg.stageId = d.stages[0].id;
+      fitChoicesToStage(cfg, d);
     }
     return a;
   }
@@ -844,6 +849,7 @@
           checked: checked,
           onChange: function () {
             cfg.stageId = st.id;
+            fitChoicesToStage(cfg, domain);
             persist();
             render();
           }
@@ -856,7 +862,7 @@
       ]);
     });
 
-    var presetRadios = domain.presets.map(function (pr) {
+    var presetRadios = planner.forStage(domain.presets, cfg.stageId).map(function (pr) {
       var checked = cfg.presetId === pr.id;
       return el('label', { className: 'choice-row' + (checked ? ' is-selected' : '') }, [
         el('input', {
@@ -899,7 +905,7 @@
       ])
     ]));
 
-    var frictionRows = domain.frictions.map(function (fr) {
+    var frictionRows = planner.forStage(domain.frictions, cfg.stageId).map(function (fr) {
       var on = selectedFrictionIds.indexOf(fr.id) !== -1;
       var full = selectedFrictionIds.length >= 2;
       return el('div', { className: 'friction-row' + (on ? ' is-on' : '') }, [
