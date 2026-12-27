@@ -759,8 +759,8 @@
       frictions: [
         {
           id: 'vague-plans',
-          label: '"Let\'s catch up soon" with no date',
-          quote: 'We always say "let\'s meet soon" and never do',
+          label: 'Plans to meet with no date set',
+          quote: 'We keep saying we\'ll meet, and never do',
           stopDoing: 'Ending chats with vague "we should catch up" promises and no date.',
           tacticalFix: 'Always offer two specific days and a place before the chat ends.'
         },
