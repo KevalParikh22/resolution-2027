@@ -85,6 +85,7 @@
       pace: 'steady',
       targetCount: planner.defaultTargetCount(focusIds.length),
       targetManuallySet: false,
+      focusManuallySet: false,
       theme: 'build-compound',
       customTheme: '',
       strengths: [],
@@ -527,6 +528,11 @@
           valBadge.textContent = String(v);
           refreshLiveRadar();
           persist();
+        },
+        onChange: function () {
+          syncSuggestedFocus();
+          renderSidebarAndMobile();
+          persist();
         }
       });
 
@@ -662,6 +668,8 @@
     recs.forEach(function (r) { recMap[r.domainId] = r; });
 
     var focusIds = state.answers.focusDomainIds;
+    var matchesSuggested = focusIds.length === recIds.length &&
+      recIds.every(function (id) { return focusIds.indexOf(id) !== -1; });
     var cards = DATA.DOMAINS.map(function (domain) {
       var rating = state.answers.domainRatings[domain.id] || { score: domain.defaultScore, trend: 'flat' };
       var isSelected = focusIds.indexOf(domain.id) !== -1;
@@ -693,17 +701,23 @@
             className: 'btn btn-sm ' + (isSelected ? 'btn-primary' : ''),
             text: isSelected ? 'Selected ✓' : 'Select',
             onClick: function () {
+              state.answers.focusManuallySet = true;
               if (isSelected) {
                 state.answers.focusDomainIds = focusIds.filter(function (x) { return x !== domain.id; });
                 if (state.answers.anchorDomainId === domain.id) {
                   state.answers.anchorDomainId = state.answers.focusDomainIds[0] || null;
                 }
               } else {
+                var swapped = null;
                 if (focusIds.length >= 4) {
-                  showToast('Maximum 4 focus domains. Deselect one first to swap.');
-                  return;
+                  // Swap out the oldest pick, never the #1 focus.
+                  for (var k = 0; k < focusIds.length && !swapped; k++) {
+                    if (focusIds[k] !== state.answers.anchorDomainId) swapped = focusIds[k];
+                  }
+                  state.answers.focusDomainIds = focusIds.filter(function (x) { return x !== swapped; });
                 }
                 state.answers.focusDomainIds.push(domain.id);
+                if (swapped) showToast('Swapped ' + getDomain(swapped).shortLabel + ' for ' + domain.shortLabel + ' (max 4).');
                 ensureDomainConfig(domain.id);
                 if (!state.answers.anchorDomainId) state.answers.anchorDomainId = domain.id;
               }
@@ -722,6 +736,7 @@
                 text: isAnchor ? '★ #1 Focus' : 'Set #1',
                 onClick: function () {
                   state.answers.anchorDomainId = domain.id;
+                  state.answers.focusManuallySet = true;
                   persist();
                   render();
                 }
@@ -741,14 +756,16 @@
       ]),
       el('div', { className: 'alert alert-info' }, [
         el('span', {}, [
-          el('strong', { text: 'Suggested picks: ' }),
-          recs.map(function (r) { return r.label; }).join(', ')
+          el('strong', { text: matchesSuggested ? 'Picked for you: ' : 'Suggested picks: ' }),
+          recs.map(function (r) { return r.label; }).join(', '),
+          matchesSuggested ? ' (your lowest or slipping areas). Change any you like.' : null
         ]),
-        el('button', {
+        matchesSuggested ? null : el('button', {
           type: 'button',
           className: 'btn btn-primary btn-sm',
           text: 'Use Suggested 4',
           onClick: function () {
+            state.answers.focusManuallySet = false;
             state.answers.focusDomainIds = recIds.slice();
             state.answers.anchorDomainId = recIds[0];
             recIds.forEach(ensureDomainConfig);
@@ -1919,7 +1936,20 @@
     ]);
   }
 
+  // Until the user picks areas themselves, the selection follows the recommendation.
+  function syncSuggestedFocus() {
+    if (state.answers.focusManuallySet) return;
+    var recIds = planner.recommendFocusDomains(state.answers.domainRatings, 4).map(function (r) { return r.domainId; });
+    state.answers.focusDomainIds = recIds;
+    state.answers.anchorDomainId = recIds[0];
+    recIds.forEach(ensureDomainConfig);
+    if (!state.answers.targetManuallySet) {
+      state.answers.targetCount = planner.defaultTargetCount(recIds.length);
+    }
+  }
+
   function render() {
+    syncSuggestedFocus();
     if (welcomeTimer) { clearInterval(welcomeTimer); welcomeTimer = null; }
     var shell = document.getElementById('workspace-shell');
     if (shell) shell.classList.toggle('is-welcome', state.view === 'welcome');
@@ -1949,6 +1979,10 @@
       if (!Array.isArray(state.answers.blockers)) state.answers.blockers = [];
       if (!Array.isArray(state.answers.ownActions)) state.answers.ownActions = [];
       if (!state.answers.domainConfigs) state.answers.domainConfigs = {};
+      // Saved before this flag existed: keep picks of anyone who already got past Pick Focus.
+      if (typeof state.answers.focusManuallySet !== 'boolean') {
+        state.answers.focusManuallySet = (saved.maxStepIndex || 0) >= 2;
+      }
       migrateAnswers(state.answers);
       state.answers.focusDomainIds.forEach(ensureDomainConfig);
     }
