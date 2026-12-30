@@ -7,6 +7,21 @@
   var prompts = root.RP && root.RP.prompts;
   var exportPlan = root.RP && root.RP.exportPlan;
   var storage = root.RP && root.RP.storage;
+  var trackerLib = root.RP && root.RP.tracker;
+
+  // Daily pages that open once a plan exists (built in tracker-ui.js).
+  var TRACK_VIEWS = [
+    { id: 'today', label: 'Today', icon: '☀' },
+    { id: 'goals', label: 'My goals', icon: '◎' },
+    { id: 'month', label: 'Month', icon: '▦' },
+    { id: 'reflect', label: 'Reflect', icon: '✎' }
+  ];
+
+  function isTrackView(view) {
+    return TRACK_VIEWS.some(function (v) { return v.id === view; });
+  }
+
+  function todayKey() { return trackerLib.dateKey(new Date()); }
 
   var STEPS = [
     { id: 'pulse', num: 1, label: 'Your Year', short: 'Year' },
@@ -110,6 +125,10 @@
     domainFilter: 'ALL',
     answers: createDefaultAnswers(),
     plan: null,
+    tracker: null,
+    selectedDate: null,
+    monthCursor: null,
+    goalEditId: null,
     editingItemId: null,
     editingText: '',
     ownDraft: '',
@@ -255,7 +274,8 @@
       stepId: state.stepId,
       maxStepIndex: state.maxStepIndex,
       answers: state.answers,
-      plan: state.plan
+      plan: state.plan,
+      tracker: state.tracker
     });
   }
 
@@ -274,6 +294,7 @@
             storage.clearState();
             state.answers = createDefaultAnswers();
             state.plan = null;
+            state.tracker = null;
             state.view = 'step';
             state.stepId = 'pulse';
             state.maxStepIndex = 0;
@@ -331,6 +352,7 @@
       return;
     }
     state.plan = planner.generatePlan(state.answers);
+    state.tracker = trackerLib.ensureTracker(state.tracker, state.plan, state.answers.domainRatings, todayKey());
     state.activePlaybookId = state.plan.playbooks[0] ? state.plan.playbooks[0].domainId : null;
     state.tierFilter = 'ALL';
     state.domainFilter = 'ALL';
@@ -342,6 +364,15 @@
     window.scrollTo({ top: 0, behavior: 'auto' });
     showToast('Your 2027 plan is ready (' + state.plan.items.length + ' priorities).');
     celebrate();
+  }
+
+  function showView(view) {
+    if (!state.plan) return;
+    state.view = view;
+    state.goalEditId = null;
+    persist();
+    render();
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function toggleValue(arr, value, maxCount) {
@@ -359,7 +390,7 @@
   }
 
   function renderSidebarAndMobile() {
-    var curIdx = state.view === 'dashboard' ? STEPS.length : stepIndexOf(state.stepId);
+    var curIdx = (state.view === 'dashboard' || isTrackView(state.view)) ? STEPS.length : stepIndexOf(state.stepId);
 
     // Desktop Sidebar
     refs.sidebar.innerHTML = '';
@@ -412,6 +443,19 @@
     refs.sidebar.appendChild(el('div', {}, [
       el('div', { className: 'sb-section-label', text: 'Steps' }),
       el('nav', { className: 'sb-nav' }, navItems)
+    ]));
+
+    refs.sidebar.appendChild(el('div', {}, [
+      el('div', { className: 'sb-section-label', text: 'Every day' }),
+      el('nav', { className: 'sb-nav' }, TRACK_VIEWS.map(function (v) {
+        return el('button', {
+          type: 'button',
+          className: 'sb-nav-item' + (state.view === v.id ? ' is-active' : ''),
+          disabled: !state.plan,
+          'aria-current': state.view === v.id ? 'page' : null,
+          onClick: function () { showView(v.id); }
+        }, [el('span', { className: 'sb-step-dot', 'aria-hidden': 'true', text: v.icon }), v.label]);
+      }))
     ]));
 
     // Live selected domains snapshot
@@ -487,15 +531,24 @@
         type: 'button',
         className: 'mh-pill' + (state.view === 'dashboard' ? ' is-active' : ''),
         text: 'Plan',
-        onClick: function () {
-          state.view = 'dashboard';
-          persist();
-          render();
-          window.scrollTo({ top: 0, behavior: 'auto' });
-        }
+        onClick: function () { showView('dashboard'); }
       }));
+      TRACK_VIEWS.forEach(function (v) {
+        mhPills.push(el('button', {
+          type: 'button',
+          className: 'mh-pill' + (state.view === v.id ? ' is-active' : ''),
+          text: v.label,
+          onClick: function () { showView(v.id); }
+        }));
+      });
     }
-    refs.mobileHeader.appendChild(el('div', { className: 'mh-steps' }, mhPills));
+    var pillRow = el('div', { className: 'mh-steps' }, mhPills);
+    refs.mobileHeader.appendChild(pillRow);
+    // Keep the current page's pill visible in the scrolling row.
+    var activePill = pillRow.querySelector('.mh-pill.is-active');
+    if (activePill) {
+      pillRow.scrollLeft += activePill.getBoundingClientRect().left - pillRow.getBoundingClientRect().left - 12;
+    }
   }
 
   function renderErrors() {
@@ -1728,6 +1781,7 @@
           el('p', { text: (plan.meta.userName ? plan.meta.theme + ' · ' : '') + 'Focused on ' + plan.meta.anchorLabel + ' · ' + plan.meta.pace + ' pace · ' + plan.meta.weeklyHours })
         ]),
         el('div', { className: 'dash-toolbar no-print' }, [
+          el('button', { type: 'button', className: 'btn btn-primary btn-sm', text: 'Open Today →', onClick: function () { showView('today'); } }),
           el('button', {
             type: 'button',
             className: 'btn btn-sm',
@@ -1965,6 +2019,8 @@
       refs.root.appendChild(renderWelcome());
     } else if (state.view === 'dashboard') {
       refs.root.appendChild(renderDashboard());
+    } else if (isTrackView(state.view) && state.plan) {
+      refs.root.appendChild(root.RP.trackerUI.render(state.view));
     } else if (state.stepId === 'focus') {
       refs.root.appendChild(renderFocusStep());
     } else if (state.stepId === 'calibrate') {
@@ -2009,8 +2065,11 @@
     if (typeof saved.maxStepIndex === 'number') {
       state.maxStepIndex = Math.max(0, Math.min(saved.maxStepIndex, STEPS.length - 1));
     }
-    if (saved.view === 'dashboard' && state.plan) {
-      state.view = 'dashboard';
+    if (state.plan) {
+      state.tracker = trackerLib.ensureTracker(saved.tracker, state.plan, state.answers.domainRatings, todayKey());
+    }
+    if ((saved.view === 'dashboard' || isTrackView(saved.view)) && state.plan) {
+      state.view = saved.view;
     } else {
       state.view = 'step';
     }
@@ -2057,4 +2116,17 @@
 
   root.RP = root.RP || {};
   root.RP.app = { init: init, getState: function () { return state; } };
+  // Shared helpers for the daily pages in tracker-ui.js.
+  root.RP.ui = {
+    el: el,
+    persist: persist,
+    render: render,
+    showToast: showToast,
+    openModal: openModal,
+    closeModal: closeModal,
+    getDomain: getDomain,
+    showView: showView,
+    todayKey: todayKey,
+    getState: function () { return state; }
+  };
 })(window);

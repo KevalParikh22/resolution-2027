@@ -11,6 +11,13 @@ A clean, offline-friendly, zero-dependency 2027 strategy dashboard built with va
 4. **Your Time:** Set your weekly hours, pace, number of suggested priorities (10–12), strengths and blockers, and **add your own actions** (up to 20 actions in total).
 5. **Your 2027 Plan:** See 2026 vs 2027 on one wheel, a plan for each area (*Stop doing*, *How you will know*, *First step this week*, Q1–Q4 path, and your own "why"), a Q1–Q4 timeline, and your priority actions, which you can filter, edit and **drag to reorder**. Print it, export it as Markdown, or copy the AI coach prompts.
 
+6. **Every day:** Once the plan exists, four pages turn it into daily steps:
+   - **Today:** this quarter's plan steps to tick off, a task list, habit trackers (water, movement, quiet minutes; editable) and a one-line note.
+   - **My goals:** each focus goal gets a number to reach (e.g. 2 / 60 calm sessions) with + / − buttons, a progress bar and its plan steps.
+   - **Month:** a calendar with tasks on their dates and a Top 5 for the month.
+   - **Reflect:** one tap a day for your mood, a 35-day colour strip, re-rating your Wheel of Life over time, and which habits go with better days.
+   Everything stays in this browser.
+
 ### How the timeline is built
 
 Each suggested action starts with a natural quarter (habits early, milestones late). The planner then spreads them evenly, so 12 actions become 3 per quarter (10 become 3/3/2/2). An action only moves later than its natural quarter, never earlier, unless no later quarter has room. Your own actions stay in the quarter you picked.
@@ -48,4 +55,6 @@ node --test tests/planner.test.js
 - `js/export.js` — Escaped Markdown export (Wheel table, playbooks, roadmap, numbered priority actions)
 - `js/storage.js` — Versioned `localStorage` persistence (`rp_2027_v3`)
 - `js/app.js` — the 4 steps and the final plan page
+- `js/tracker.js` — daily tracking logic (tasks, habits, goal counts, moods, ratings over time)
+- `js/tracker-ui.js` — the Today, My goals, Month and Reflect pages
 - `tests/planner.test.js` — Automated Node unit tests

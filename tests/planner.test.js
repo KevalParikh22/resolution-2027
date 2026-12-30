@@ -594,3 +594,70 @@ test('single people get dating goals and obstacles; couples get couple ones', ()
   assert.ok(!romanceIds(planFor('busy-couple', 'rel-dating', ['app-burnout'])).some((id) => id.startsWith('rel-di-')));
   assert.equal(romance.stages[0].id, 'dating');
 });
+
+const tracker = require('../js/tracker.js');
+
+test('tracker turns the plan into daily steps and keeps what was logged', () => {
+  const plan = planner.generatePlan(baseAnswers());
+  const t = tracker.ensureTracker(null, plan, baseRatings(), '2026-12-30');
+  assert.equal(t.habits.length, 3);
+  assert.equal(t.ratingHistory.length, 1);
+  for (const pb of plan.playbooks) assert.deepEqual(t.goals[pb.domainId], { count: 0, target: 12, unit: 'steps' });
+
+  // before 2027 you prepare for Q1; inside 2027 the quarter follows the month
+  assert.equal(tracker.quarterFor('2026-12-30'), 'Q1');
+  assert.equal(tracker.quarterFor('2027-05-02'), 'Q2');
+  assert.equal(tracker.quarterFor('2027-12-31'), 'Q4');
+  assert.equal(tracker.quarterFor('2028-01-01'), 'Q4');
+  const steps = tracker.stepsFor(plan, t, '2027-02-01');
+  assert.ok(steps.length > 0 && steps.every((s) => s.item.quarter === 'Q1' && !s.done));
+  t.done[steps[0].item.id] = '2027-02-01';
+  assert.equal(tracker.stepsFor(plan, t, '2027-02-01')[0].done, true);
+
+  // tasks and habits feed the day's progress
+  assert.equal(tracker.addTask(t, '   ', '2027-01-05'), null);
+  const task = tracker.addTask(t, '  Book  Pilates ', '2027-01-05');
+  assert.equal(task.text, 'Book Pilates');
+  tracker.addTask(t, 'Call mum', '2027-01-05');
+  assert.equal(tracker.dayProgress(t, '2027-01-05'), 0);
+  task.done = true;
+  for (let i = 0; i < 8; i++) tracker.stepHabit(t, 'h-water', '2027-01-05', 1);
+  assert.equal(tracker.stepHabit(t, 'h-water', '2027-01-05', -20), 0);
+  for (let i = 0; i < 8; i++) tracker.stepHabit(t, 'h-water', '2027-01-05', 1);
+  assert.equal(tracker.dayProgress(t, '2027-01-05'), 40); // 1 of 2 tasks + 1 of 3 habits
+
+  // goals count up and stay within bounds
+  const id = plan.playbooks[0].domainId;
+  tracker.stepGoal(t, id, -1);
+  assert.equal(t.goals[id].count, 0);
+  tracker.stepGoal(t, id, 3);
+  assert.equal(tracker.goalPercent(t.goals[id]), 25);
+
+  // moods: strip, average and what lifts you
+  t.moods['2027-01-05'] = 5;
+  t.moods['2027-01-06'] = 3;
+  const strip = tracker.moodStrip(t, '2027-01-06', 35);
+  assert.equal(strip.length, 35);
+  assert.equal(strip[34].date, '2027-01-06');
+  assert.deepEqual(tracker.moodAverage(strip), { avg: 4, days: 2 });
+  const water = tracker.whatLiftsYou(t).find((x) => x.habit.id === 'h-water');
+  assert.equal(water.withAvg, 5);
+  assert.equal(water.withoutAvg, 3);
+
+  // a saved tracker keeps its data when the plan is rebuilt
+  const again = tracker.ensureTracker(JSON.parse(JSON.stringify(t)), plan, baseRatings(), '2027-03-01');
+  assert.equal(again.goals[id].count, 3);
+  assert.equal(again.startedAt, '2026-12-30');
+  assert.equal(again.tasks.length, 2);
+});
+
+test('month grid starts on Monday and covers the whole month', () => {
+  const weeks = tracker.monthGrid(2027, 1); // February 2027 starts on a Monday
+  assert.equal(weeks[0][0].date, '2027-02-01');
+  assert.equal(weeks.length, 4);
+  const jan = tracker.monthGrid(2027, 0); // 1 Jan 2027 is a Friday
+  assert.equal(jan[0][0].date, '2026-12-28');
+  assert.equal(jan[0][4].date, '2027-01-01');
+  assert.ok(jan.every((w) => w.length === 7));
+  assert.ok(jan.flat().filter((d) => d.inMonth).length === 31);
+});
